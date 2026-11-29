@@ -17,7 +17,8 @@
     "basemaps": "node scripts/basemaps.mjs",
     "summaries": "node --experimental-sqlite --import tsx scripts/summaries.ts",
     "facets": "node --experimental-sqlite --import tsx scripts/facets.ts",
-    "facets:remote": "npm run facets -- --remote ../build/solidi.sqlite"
+    "facets:remote": "npm run facets -- --remote ../build/solidi.sqlite",
+    "sema:publish": "node scripts/sema.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.8",

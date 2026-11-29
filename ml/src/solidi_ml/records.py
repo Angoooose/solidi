@@ -205,7 +205,8 @@ def census(db_path: Path) -> list[dict]:
     out = []
     for dataset_id, name, licence, coins in rows:
         collection = _collection(dataset_id)
-        out.append({"collection": collection, "name": name or dataset_id, "coins": coins,
+        out.append({"collection": collection, "name": name or dataset_id, "uri": dataset_id, "coins": coins,
+                    "licence_url": licence or "",
                     "role": "held out" if collection in HELD_OUT else "gallery",
                     "licence": (licence or "").split("licenses/")[-1].strip("/") or "none stated"})
     return out

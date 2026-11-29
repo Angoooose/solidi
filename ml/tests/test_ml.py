@@ -466,3 +466,36 @@ def test_exported_models_agree_with_the_original(tmp_path):
         given = export.run_onnx(tmp_path / f"{name}.onnx", pictures, 8)
         assert given.shape == (5, 16) and (given * wanted).sum(axis=1).min() > close
     assert (tmp_path / "small.onnx").stat().st_size < 0.5 * (tmp_path / "model.onnx").stat().st_size
+
+
+def test_release_lists_the_browser_files_and_credits_the_training_collections(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    import pytest
+    from solidi_ml import dataset, release
+    out = tmp_path / "20261126-223738-export"
+    out.mkdir()
+    for name in ("model.onnx", "model-int8.onnx", "index.bin", "index.json"):
+        (out / name).write_bytes(name.encode())
+    (out / "report.json").write_text(json.dumps({
+        "dataset": "built 2026-11-22, 2 collections", "query_model": "s.pt", "gallery_model": "b.pt",
+        "resolution": 224, "queries": 10, "index": {"types": 5},
+        "models": [{"file": "model-int8.onnx", "type_top1": 0.5, "type_top10": 0.8, "design_top10": 0.9}]}))
+    monkeypatch.setattr(dataset, "locate", lambda d: d / "db")
+    monkeypatch.setattr(dataset, "describe", lambda db: "built 2026-11-22, 2 collections")
+    monkeypatch.setattr(records, "census", lambda db: [
+        {"name": "Trained<br>Museum", "uri": "https://a.org", "licence_url": "", "role": "gallery"},
+        {"name": "Graded Museum", "uri": "https://b.org", "licence_url": "", "role": "held out"}])
+    made = release.write(out, "1.0", tmp_path)
+    assert made["model"]["name"] == "Sema 1 Small" and made["index"]["built_by"] == "Sema 1 Base"
+    assert made["dataset"] == "2026-11-22" and made["export"] == "20261126-223738"
+    assert set(made["files"]) == {"model-int8.onnx", "index.bin", "index.json", "LICENSE"}
+    assert made["files"]["index.bin"]["sha256"] == hashlib.sha256(b"index.bin").hexdigest()
+    assert json.loads((out / "manifest.json").read_text()) == made
+    licence = (out / "LICENSE").read_text()
+    assert "Trained Museum (https://a.org)" in licence and "Graded Museum" not in licence and "CC BY-NC-SA 4.0" in licence
+    with pytest.raises(SystemExit):
+        release.write(out, "v1", tmp_path)
+    monkeypatch.setattr(dataset, "describe", lambda db: "built 2026-12-01, 3 collections")
+    with pytest.raises(SystemExit):
+        release.write(out, "1.0", tmp_path)

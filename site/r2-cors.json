@@ -1,0 +1,12 @@
+{
+	"rules": [
+		{
+			"allowed": {
+				"origins": ["https://solidi.org", "http://localhost:4321", "http://localhost:8787"],
+				"methods": ["GET", "HEAD"]
+			},
+			"exposeHeaders": ["Content-Length", "ETag"],
+			"maxAgeSeconds": 86400
+		}
+	]
+}

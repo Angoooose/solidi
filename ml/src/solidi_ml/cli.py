@@ -114,6 +114,17 @@ def _export(args) -> None:
     _save(out, report, export.markdown(report))
 
 
+def _release(args) -> None:
+    from . import release
+    out = Path(args.export)
+    made = release.write(out, args.release, Path(args.data))
+    print(f"{made['name']} {made['release']}: {made['model']['name']}, index by {made['index']['built_by']}")
+    for name, f in made["files"].items():
+        print(f"  {name:<18} {f['bytes'] / 1e6:6.1f} MB  {f['sha256'][:12]}")
+    print(f"wrote {out / 'manifest.json'} and {out / 'LICENSE'}\n"
+          f"publish from site/: npm run sema:publish -- {out.resolve()}")
+
+
 def _train(args) -> None:
     _, specimens = _specimens(args)
     if args.teacher:
@@ -189,6 +200,11 @@ def main() -> None:
     exporting.add_argument("--dims", type=int, default=256, help="numbers kept per side of a type")
     exporting.add_argument("--parts", type=int, default=64, help="bytes those numbers are stored in")
     exporting.set_defaults(run=_export)
+    releasing = commands.add_parser("release", parents=[common],
+                                    help="mark an export as a Sema release: write its manifest and licence")
+    releasing.add_argument("export", help="the folder `export` wrote, runs/<time>-export")
+    releasing.add_argument("--release", required=True, help="the release number, e.g. 1.0")
+    releasing.set_defaults(run=_release)
     training = commands.add_parser("train", parents=[common, machine],
                                    help="fine-tune the model; run again with the same --name to resume")
     training.add_argument("--name", default="finetune", help="the run's folder under --runs")
