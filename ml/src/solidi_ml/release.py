@@ -30,6 +30,7 @@ BACKEND = "wasm"                # ...on the processor: on WebGPU it gives wrong 
 INDEX = ("index.bin", "index.json")
 LICENCE = "CC BY-NC-SA 4.0"
 LICENCE_URL = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+APACHE_URL = "https://www.apache.org/licenses/LICENSE-2.0"
 REPO = "https://github.com/Angoooose/solidi"
 
 
@@ -49,12 +50,18 @@ def licence_text(release: str, model: str, index_by: str, built: str, collection
              f"Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International, {LICENCE_URL}",
              "",
              "They were trained on photographs from the collections below, some of which allow only",
-             "non-commercial use, and some of which are used under US fair use and the EU text and",
-             "data mining exception rather than a licence. They may not be used commercially, and",
+             "non-commercial use, and some of which are used under US fair use rather than a",
+             "licence. They may not be used commercially, and",
              "anything made from them must be shared under the same licence, crediting these",
              "collections. No photograph is included in them; each stays under its collection's own",
              "terms. A rights holder who wants their photographs left out of future releases can ask",
              f"at {REPO}/issues.",
+             "",
+             "Both models are fine-tuned from DINOv2 with registers (ViT-S/14 and ViT-B/14), by Meta",
+             "Platforms, Inc., loaded through timm. DINOv2's code and weights are licensed under the",
+             f"Apache License 2.0 ({APACHE_URL}); its terms still apply to",
+             "the parts of these weights that come from it. We changed them by fine-tuning on the",
+             "photographs below. DINOv2: https://github.com/facebookresearch/dinov2",
              "",
              f"Collections (training data built {built}), each with the ground its photos were used on:"]
     for c in collections:

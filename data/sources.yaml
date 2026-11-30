@@ -140,13 +140,13 @@ model_photos:
 
   http://numismatics.org/search/:
     use: train
-    photos: "coin pages: images of objects made in or before 1925 are public domain; others for non-commercial use"
-    basis: public domain (ancient coins); non-commercial use otherwise
+    photos: "coin pages: images of objects made in or before 1925 are public domain, others for non-commercial use; records say Public Domain Mark (images), No Copyright - United States. Its photography-permissions page instead says photographs taken before 1925 are public domain, and allows non-commercial research use of the rest"
+    basis: public domain (ancient coins), as the coin pages state; non-commercial research use otherwise
     checked: 2026-11-29
   https://numismatics.org/sitnam/:
     use: train
-    photos: "home page: images 'made available through U.S. Fair Use copyright law for educational research'; no licence. Clippings from about 6,100 auction catalogues and collections (Schaefer archive)"
-    basis: US fair use and the EU text and data mining exception; no licence, no reservation
+    photos: "home page: images 'made available through U.S. Fair Use copyright law for educational research'. Records say Public Domain Mark (images), No Copyright - United States, but the photos are clippings from about 6,100 auction catalogues and collections (Schaefer archive), so the rights belong to the auction houses and photographers, not the ANS"
+    basis: US fair use; the photos' rights holders are third parties, who have not been asked
     checked: 2026-11-29
   https://www.ikmk.at:
     use: train
@@ -155,8 +155,8 @@ model_photos:
     checked: 2026-11-29
   https://nnc.dnb.nl/dnb-nnc-ontsluiting-frontend/#/collectie/:
     use: train
-    photos: "copyright notice (denieuweschatkamer.nl): coins over 70 years old free to use; otherwise CC BY-NC 4.0"
-    basis: public domain (ancient coins); CC BY-NC 4.0 otherwise
+    photos: "copyright notice (denieuweschatkamer.nl): images of coins more than 70 years after their first publication 'may be freely used without permission'; the database's contents are reused under CC BY-NC 4.0, crediting 'National Numismatic Collection, De Nederlandsche Bank'. All coins here are ancient"
+    basis: free use of images of coins out of copyright, as DNB states; database contents CC BY-NC 4.0
     checked: 2026-11-29
   https://pecunia.zaw.uni-heidelberg.de/ikmk:
     use: train
@@ -164,12 +164,16 @@ model_photos:
     basis: CC BY-NC-SA 4.0
     checked: 2026-11-29
 
-  # The NUMiD / IKMK coin cabinets: every coin page says "Bilddateien sind Public Domain Mark 1.0"
-  # (8 coins sampled per site). Their data licence (CC BY-NC-SA 3.0 DE) is for texts, not photos.
+  # The NUMiD / IKMK coin cabinets: every coin page marks its photos Public Domain Mark 1.0 ("Bilddateien
+  # sind Public Domain Mark 1.0", 260 coin pages read across the sites on 2026-11-29). The mark is the
+  # institution's own label, not a licence: under German and Swiss law the photos may still be
+  # protected. Texts are CC BY-SA 4.0 (page footers); Nomisma's CC BY-NC-SA 3.0 DE is out of date.
+  # Rostock, KU Eichstätt, FAU Erlangen, Mannheim, Konstanz and TU Freiberg keep an older imprint
+  # claiming copyright in images and requiring permission for commercial use; our use is not commercial.
   https://ikmk.uni-freiburg.de: &pdm
     use: train
-    photos: "every coin page: 'Bilddateien sind Public Domain Mark 1.0' (8 sampled)"
-    basis: public domain (Public Domain Mark 1.0)
+    photos: "every coin page: 'Bilddateien sind Public Domain Mark 1.0'"
+    basis: the institution marks its photos Public Domain Mark 1.0
     checked: 2026-11-29
   https://www.univie.ac.at/ikmk: *pdm
   https://muenzkatalog.hhu-hosting.de: *pdm
@@ -195,7 +199,6 @@ model_photos:
   https://numid.ur.de: *pdm
   https://kikpe.ikmk.net: *pdm
   https://www.ikmk.uni-tuebingen.de: *pdm
-  http://www.ikmk.uni-kiel.de: *pdm
   https://numid.wissenschaftliche-sammlungen.uni-greifswald.de: *pdm
 
   # --- Test only: graded against, never trained on or released ---------------------------------
@@ -234,11 +237,6 @@ model_photos:
     use: test
     photos: "Open Access policy: public-domain objects' images CC0 (coins not checked one by one)"
     basis: CC0
-    checked: 2026-11-29
-  https://libguides.furman.edu/digital-collections/coins-collection:
-    use: test
-    photos: "no photo terms found; site blocks automated reading"
-    basis: scholarly research use; nothing released
     checked: 2026-11-29
   https://mk-bonn.ikmk.net:
     <<: *pdm
@@ -309,6 +307,12 @@ model_photos:
   https://egyptcentre.abasetcollections.com:
     use: exclude
     reason: declares CC BY-NC-SA 4.0 on data; no photo terms found on its catalogue (2026-11-29)
+  http://www.ikmk.uni-kiel.de:
+    use: exclude
+    reason: "archived coin pages say Public Domain Mark 1.0, but its robots.txt disallows every crawler but named search engines (a text and data mining reservation under EU law), and the site is broken (2026-11-29)"
+  https://libguides.furman.edu/digital-collections/coins-collection:
+    use: exclude
+    reason: "no photo terms found; its digital collections sit behind a bot check, so the rights field can't be read (2026-11-29)"
   https://numid.altertum.uni-halle.de:
     use: exclude
     reason: likely Public Domain Mark like the other NUMiD sites, but offline and not archived (2026-11-29)
@@ -317,8 +321,8 @@ model_photos:
 # Keys are Nomisma dataset URIs.
 image_overrides:
   http://numismatics.org/search/:
-    image_licence: Public domain for objects made before 1925 (ANS statement; written confirmation pending)
-    commercial_ok: true
+    image_licence: Public domain for objects made before 1925 (coin pages; its permissions page says photographs taken before 1925; written confirmation pending)
+    commercial_ok: false
   http://bnf.fr/:
     image_licence: Disputed; BnF charges for commercial reuse
     commercial_ok: false
