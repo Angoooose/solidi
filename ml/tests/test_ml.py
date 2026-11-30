@@ -58,9 +58,12 @@ def test_sized_url():
     assert records.sized_url("https://x/a.jpg", None, 512) == "https://x/a.jpg"
 
 
+TEST_ONLY = {"princeton", "fralin"}     # collections the fixtures hold out, as model_use 'test' would
+
+
 def _specimen(sid, collection, type_id, design=None, **labels):
     return records.Specimen(id=sid, collection=collection, type_id=type_id, corpus="ocre",
-                            design=design or type_id, **labels)
+                            design=design or type_id, held_out=collection in TEST_ONLY, **labels)
 
 
 def test_design_key_groups_types_a_photo_cannot_tell_apart():
@@ -201,7 +204,7 @@ def _photo_specimens_held_out(tmp_path):
     from solidi_ml.download import image_path
     specimens = []
     for i in range(2):
-        s = records.Specimen(id=f"h{i}", collection="princeton", type_id=f"T{i}", design=f"T{i}",
+        s = records.Specimen(id=f"h{i}", collection="princeton", held_out=True, type_id=f"T{i}", design=f"T{i}",
                              obverse_class=f"o{i}", reverse_class=f"r{i}", denomination="as", corpus="ocre")
         for side in ("obverse", "reverse"):
             photo = records.Photo(f"h{i}{side[0]}".ljust(16, "0"), s.id, side, "")
@@ -288,6 +291,44 @@ def test_training_saves_and_resumes(tmp_path, monkeypatch):
     settings.epochs = 2
     history = train.train(specimens, tmp_path, tmp_path / "run", settings, **quiet)
     assert [row["epoch"] for row in history] == [0, 1, 2]
+
+
+def test_load_reads_how_each_collection_is_used_and_refuses_an_old_dataset(tmp_path):
+    import sqlite3
+    import pytest
+    path = tmp_path / "d.sqlite"
+    db = sqlite3.connect(path)
+    db.executescript("""
+        CREATE TABLE dataset (id TEXT, slug TEXT, name TEXT, data_licence TEXT, model_use TEXT, model_basis TEXT);
+        CREATE TABLE coin_type (id TEXT, dataset_id TEXT, mint_id TEXT, obv_description TEXT,
+                                rev_description TEXT, obv_legend TEXT, rev_legend TEXT);
+        CREATE TABLE type_person (type_id TEXT, person_id TEXT, role TEXT);
+        CREATE TABLE type_denomination (type_id TEXT, denomination_id TEXT);
+        CREATE TABLE specimen (id TEXT, dataset_id TEXT);
+        CREATE TABLE specimen_type (specimen_id TEXT, type_id TEXT);
+        CREATE TABLE image (specimen_id TEXT, side TEXT, url TEXT, iiif_service TEXT);
+        INSERT INTO dataset VALUES ('ocre', 'ocre', 'OCRE', NULL, NULL, NULL),
+          ('http://numismatics.org/search/', NULL, 'ANS', NULL, 'train', 'public domain'),
+          ('https://catalog.princeton.edu/numismatics', NULL, 'Princeton', NULL, 'test', 'scholarly use'),
+          ('stray', NULL, 'Stray', NULL, NULL, NULL);
+        INSERT INTO coin_type VALUES ('t1', 'ocre', NULL, 'Head', 'Pax', NULL, NULL);
+        INSERT INTO specimen VALUES ('a', 'http://numismatics.org/search/'),
+          ('p', 'https://catalog.princeton.edu/numismatics'), ('s', 'stray');
+        INSERT INTO specimen_type VALUES ('a', 't1'), ('p', 't1'), ('s', 't1');
+        INSERT INTO image VALUES ('a', 'obverse', 'u1', NULL), ('p', 'obverse', 'u2', NULL), ('s', 'obverse', 'u3', NULL);
+    """)
+    db.commit(); db.close()
+    loaded = {s.id: s for s in records.load(path)}
+    assert set(loaded) == {"a", "p"}                        # a coin with no model_use is never used
+    assert not loaded["a"].held_out and loaded["p"].held_out
+    rows = {r["collection"]: r for r in records.census(path)}
+    assert rows["ans"]["role"] == "gallery" and rows["ans"]["basis"] == "public domain"
+    assert rows["princeton"]["role"] == "held out" and "stray" not in rows
+    db = sqlite3.connect(path)
+    db.executescript("ALTER TABLE dataset DROP COLUMN model_basis; ALTER TABLE dataset DROP COLUMN model_use;")
+    db.commit(); db.close()
+    with pytest.raises(SystemExit, match="solidi training-data"):
+        records.load(path)
 
 
 def test_dataset_is_unpacked_once_and_when_replaced(tmp_path):
@@ -391,7 +432,7 @@ def _index_fixture(types=12, coins=6, width=32):
     for t in range(types):
         for c in range(coins):
             s = records.Specimen(id=f"t{t}c{c}", collection="fralin" if c == 0 else "ans",
-                                 type_id=f"type{t}", design=f"design{t // 2}")
+                                 held_out=c == 0, type_id=f"type{t}", design=f"design{t // 2}")
             specimens.append(s)
             for i, side in enumerate(("obverse", "reverse")):
                 views.append((s.id, side))
@@ -484,8 +525,8 @@ def test_release_lists_the_browser_files_and_credits_the_training_collections(tm
     monkeypatch.setattr(dataset, "locate", lambda d: d / "db")
     monkeypatch.setattr(dataset, "describe", lambda db: "built 2026-11-22, 2 collections")
     monkeypatch.setattr(records, "census", lambda db: [
-        {"name": "Trained<br>Museum", "uri": "https://a.org", "licence_url": "", "role": "gallery"},
-        {"name": "Graded Museum", "uri": "https://b.org", "licence_url": "", "role": "held out"}])
+        {"name": "Trained<br>Museum", "uri": "https://a.org", "basis": "CC BY-NC 4.0", "role": "gallery"},
+        {"name": "Graded Museum", "uri": "https://b.org", "basis": "CC0", "role": "held out"}])
     made = release.write(out, "1.0", tmp_path)
     assert made["model"]["name"] == "Sema 1 Small" and made["index"]["built_by"] == "Sema 1 Base"
     assert made["dataset"] == "2026-11-22" and made["export"] == "20261126-223738"
@@ -493,7 +534,8 @@ def test_release_lists_the_browser_files_and_credits_the_training_collections(tm
     assert made["files"]["index.bin"]["sha256"] == hashlib.sha256(b"index.bin").hexdigest()
     assert json.loads((out / "manifest.json").read_text()) == made
     licence = (out / "LICENSE").read_text()
-    assert "Trained Museum (https://a.org)" in licence and "Graded Museum" not in licence and "CC BY-NC-SA 4.0" in licence
+    assert "Trained Museum (https://a.org)\n    CC BY-NC 4.0" in licence and "Graded Museum" not in licence
+    assert "CC BY-NC-SA 4.0" in licence and "/issues" in licence
     with pytest.raises(SystemExit):
         release.write(out, "v1", tmp_path)
     monkeypatch.setattr(dataset, "describe", lambda db: "built 2026-12-01, 3 collections")

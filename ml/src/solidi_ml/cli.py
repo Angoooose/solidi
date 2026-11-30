@@ -27,7 +27,7 @@ def _collections(args) -> None:
         chosen = [r for r in rows if r["role"] == role]
         print(f"\n{role}: {len(chosen)} collections, {sum(r['coins'] for r in chosen):,} coins")
         for r in chosen:
-            print(f"  {r['coins']:>7,}  {r['collection']:<32.32}  {r['licence']}")
+            print(f"  {r['coins']:>7,}  {r['collection']:<32.32}  {r['basis']}")
 
 
 def _download(args) -> None:

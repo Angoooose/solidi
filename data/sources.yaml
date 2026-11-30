@@ -115,29 +115,203 @@ release_licences:
   - cc0
   - /by/          # CC BY, any version: '/licenses/by/4.0/' (not by-sa, by-nc or by-nd)
 
-# What the coin-identification model (ml/) may be trained on: `solidi training-data`. The project
-# is non-commercial and weights trained on this are shared under CC BY-NC-SA 4.0, so non-commercial
-# licences qualify here though they can't go into the ODbL download. Not here: no-derivatives
-# licences, and CC BY-SA, whose share-alike terms can't be combined with non-commercial ones.
-training:
-  licences:
-    - odbl
-    - publicdomain
-    - cc0
-    - /by/
-    - /by-nc/
-    - /by-nc-sa/
-  # Left out whatever their licence says. Keys are Nomisma dataset URIs.
-  excluded:
-    http://bnf.fr/: CC BY on the data, but the BnF disputes reuse of its photographs
-    https://www.corpus-nummorum.eu/: an aggregator; its copyright page says to ask each photo's rights holder
-    https://www.kbr.be: declares CC BY-NC, but its website requires permission for any reuse
-  # Declared usable, but not confirmed on the collection's own website (checked 2026-11-24).
-  # Delete a line once someone has read that collection's terms.
-  unconfirmed:
-    https://www.britishmuseum.org/: CC BY-NC-SA 4.0 only on content marked with the CC logo, and its copyright page asks text and data mining to be cleared with permissions@britishmuseum.org (not yet asked)
-    https://www.mupreva.org/nomisma/data: website unreachable
-    http://gams.uni-graz.at/numis: no licence statement found on its website
+# How the coin-identification model (ml/) may use each collection's photos: `solidi training-data`.
+# Decided on the PHOTOS' terms and the site's terms of use, never on the data licence (an ODbL or
+# CC licence on a collection's records says nothing about its photographs). Keys are Nomisma
+# dataset URIs. A collection not listed here is left out, so a new source is never used unreviewed.
+#
+#   use: train    in the gallery: trained on and put in the search index. The released weights and
+#                 index are made from it, and its `basis` is printed in the release's LICENSE.
+#        test     downloaded only to grade the model; never trained on, indexed or released.
+#        exclude  never downloaded.
+#   photos:   what the collection itself says about its photos, and where it says it.
+#   basis:    (train, test) the licence or legal ground we rely on.
+#   reason:   (exclude) why not.
+#   checked:  (train, test) when someone last read the collection's own terms.
+#
+# Policy: train on photos that are openly licensed, public domain, or offered with no licence and
+# no reservation (relying on US fair use and the EU text and data mining exception, Art. 4 of
+# Directive 2019/790). Exclude any collection whose terms forbid AI training or text and data
+# mining, and any whose terms no one has confirmed. Weights are shared non-commercially under
+# CC BY-NC-SA 4.0, so non-commercial and share-alike-non-commercial photo licences qualify.
+model_photos:
+
+  # --- Trained on ---------------------------------------------------------------------------
+
+  http://numismatics.org/search/:
+    use: train
+    photos: "coin pages: images of objects made in or before 1925 are public domain; others for non-commercial use"
+    basis: public domain (ancient coins); non-commercial use otherwise
+    checked: 2026-11-29
+  https://numismatics.org/sitnam/:
+    use: train
+    photos: "home page: images 'made available through U.S. Fair Use copyright law for educational research'; no licence. Clippings from about 6,100 auction catalogues and collections (Schaefer archive)"
+    basis: US fair use and the EU text and data mining exception; no licence, no reservation
+    checked: 2026-11-29
+  https://www.ikmk.at:
+    use: train
+    photos: "every coin page: 'Bilddateien sind lizenziert als' CC BY-NC-SA 3.0 AT"
+    basis: CC BY-NC-SA 3.0 AT
+    checked: 2026-11-29
+  https://nnc.dnb.nl/dnb-nnc-ontsluiting-frontend/#/collectie/:
+    use: train
+    photos: "copyright notice (denieuweschatkamer.nl): coins over 70 years old free to use; otherwise CC BY-NC 4.0"
+    basis: public domain (ancient coins); CC BY-NC 4.0 otherwise
+    checked: 2026-11-29
+  https://pecunia.zaw.uni-heidelberg.de/ikmk:
+    use: train
+    photos: "every coin page: CC BY-NC-SA 4.0 (8 sampled)"
+    basis: CC BY-NC-SA 4.0
+    checked: 2026-11-29
+
+  # The NUMiD / IKMK coin cabinets: every coin page says "Bilddateien sind Public Domain Mark 1.0"
+  # (8 coins sampled per site). Their data licence (CC BY-NC-SA 3.0 DE) is for texts, not photos.
+  https://ikmk.uni-freiburg.de: &pdm
+    use: train
+    photos: "every coin page: 'Bilddateien sind Public Domain Mark 1.0' (8 sampled)"
+    basis: public domain (Public Domain Mark 1.0)
+    checked: 2026-11-29
+  https://www.univie.ac.at/ikmk: *pdm
+  https://muenzkatalog.hhu-hosting.de: *pdm
+  https://archaeologie.uni-muenster.de/ikmk: *pdm
+  https://numid.uni-koeln.de: *pdm
+  https://ikmk-win.ch: *pdm
+  https://numid.uni-mainz.de: *pdm
+  https://numid.uni-rostock.de: *pdm
+  http://www.mkfrankfurt.uni-frankfurt.de: *pdm
+  https://mk-bochum.ikmk.net: *pdm
+  https://muenzen.philhist.uni-augsburg.de: *pdm
+  https://ikmk.uni-trier.de: *pdm
+  https://mk-marburg.ikmk.net: *pdm
+  http://www.nomisma.museum.uni-wuerzburg.de: *pdm
+  https://numid.ku.de: *pdm
+  https://hamburger-kunsthalle.ikmk.net: *pdm
+  https://www.ikmkrgm.uni-koeln.de: *pdm
+  https://numid.phil.uni-passau.de: *pdm
+  https://www.virtuelles-muenzkabinett.de: *pdm
+  http://www.numid.phil.fau.de: *pdm
+  http://ikmk.uni-mannheim.de: *pdm
+  https://ikmk.uni-konstanz.de: *pdm
+  https://numid.ur.de: *pdm
+  https://kikpe.ikmk.net: *pdm
+  https://www.ikmk.uni-tuebingen.de: *pdm
+  http://www.ikmk.uni-kiel.de: *pdm
+  https://numid.wissenschaftliche-sammlungen.uni-greifswald.de: *pdm
+
+  # --- Test only: graded against, never trained on or released ---------------------------------
+
+  https://catalog.princeton.edu/numismatics:
+    use: test
+    photos: "catalogue: 'feel free to download the images for personal and scholarly use'; coin pages behind a bot check, not read"
+    basis: scholarly use, as the catalogue invites; nothing released
+    checked: 2026-11-29
+  https://coins.lib.virginia.edu/:
+    use: test
+    photos: "coin records: object and images not under copyright (public domain) in the United States"
+    basis: public domain
+    checked: 2026-11-29
+  https://exploratorium.galloromeinsmuseum.be/:
+    use: test
+    photos: "site: CC0"
+    basis: CC0
+    checked: 2026-11-29
+  https://www.artic.edu/:
+    use: test
+    photos: "API: coins marked is_public_domain, images CC0"
+    basis: CC0
+    checked: 2026-11-29
+  https://muenzen.uni-koeln.de:
+    use: test
+    photos: "Deutsche Digitale Bibliothek records for the collection: CC0 1.0"
+    basis: CC0
+    checked: 2026-11-29
+  https://coins.cealex.org:443/:
+    use: test
+    photos: "NAKALA records holding the photos: CC BY-NC 4.0"
+    basis: CC BY-NC 4.0
+    checked: 2026-11-29
+  http://www.metmuseum.org/:
+    use: test
+    photos: "Open Access policy: public-domain objects' images CC0 (coins not checked one by one)"
+    basis: CC0
+    checked: 2026-11-29
+  https://libguides.furman.edu/digital-collections/coins-collection:
+    use: test
+    photos: "no photo terms found; site blocks automated reading"
+    basis: scholarly research use; nothing released
+    checked: 2026-11-29
+  https://mk-bonn.ikmk.net:
+    <<: *pdm
+    use: test
+  https://numid.ub.tu-freiberg.de:
+    <<: *pdm
+    use: test
+
+  # --- Excluded ----------------------------------------------------------------------------
+
+  https://finds.org.uk/:
+    use: exclude
+    reason: "terms of service forbid text and data mining 'including the development, training, fine-tuning or validation of AI systems' without written permission (Art. 4(3) reservation); photos are CC BY, but the terms bar this use, even for grading"
+  http://bnf.fr/:
+    use: exclude
+    reason: CC BY on the data, but the BnF disputes reuse of its photographs
+  https://www.britishmuseum.org/:
+    use: exclude
+    reason: CC BY-NC-SA 4.0 only on content marked with the CC logo; its copyright page asks text and data mining to be cleared with permissions@britishmuseum.org (not yet asked)
+  https://www.corpus-nummorum.eu/:
+    use: exclude
+    reason: an aggregator; its copyright page says to ask each photo's rights holder
+  https://www.kbr.be:
+    use: exclude
+    reason: declares CC BY-NC, but its website requires permission for any reuse
+  https://hcr.ashmus.ox.ac.uk/:
+    use: exclude
+    reason: photos under the Ashmolean's own copyright terms, not an open licence
+  http://www.harvardartmuseums.org/:
+    use: exclude
+    reason: photos under Harvard Art Museums' own terms of use, not an open licence
+  https://www.mfa.org/:
+    use: exclude
+    reason: photos under the MFA's own terms of use, not an open licence
+  http://coins.libraries.rutgers.edu/romancoins/:
+    use: exclude
+    reason: no licence stated, only a note on the executor's consent to Rutgers
+  http://www.kenom.de/:
+    use: exclude
+    reason: declares CC BY-NC-ND 4.0 (no derivatives); photo terms not reviewed
+  http://www.fitzmuseum.cam.ac.uk/:
+    use: exclude
+    reason: declares CC BY-NC-ND 4.0 (no derivatives); photo terms not reviewed
+  https://www.nationalmuseum.ch:
+    use: exclude
+    reason: declares CC BY-NC-ND 4.0 (no derivatives); photo terms not reviewed
+  https://library.leeds.ac.uk/special-collections/collection/1491:
+    use: exclude
+    reason: declares CC BY-NC-ND 4.0 (no derivatives); photo terms not reviewed
+  https://ikmk.smb.museum:
+    use: exclude
+    reason: declares CC BY-SA 4.0 on data and its imprint reserves commercial image reproduction; photo terms not reviewed
+  https://numismatik-linz.ikmk.net:
+    use: exclude
+    reason: declares CC BY-SA 4.0 (share-alike, can't be combined with non-commercial); photo terms not reviewed
+  http://dx.doi.org/10.7925/drs1.ucdclm_10:
+    use: exclude
+    reason: declares CC BY-SA 4.0 (share-alike, can't be combined with non-commercial); photo terms not reviewed
+  https://www.mupreva.org/nomisma/data:
+    use: exclude
+    reason: declares CC BY-NC-SA 4.0, but its website was unreachable to confirm (2026-11-24)
+  http://gams.uni-graz.at/numis:
+    use: exclude
+    reason: declares CC BY-NC-SA 4.0, but no licence statement found on its website (2026-11-24)
+  http://www.getty.edu/museum/:
+    use: exclude
+    reason: declares No Copyright - United States; photo terms not reviewed
+  https://egyptcentre.abasetcollections.com:
+    use: exclude
+    reason: declares CC BY-NC-SA 4.0 on data; no photo terms found on its catalogue (2026-11-29)
+  https://numid.altertum.uni-halle.de:
+    use: exclude
+    reason: likely Public Domain Mark like the other NUMiD sites, but offline and not archived (2026-11-29)
 
 # Where an institution's image terms differ from its dataset licence.
 # Keys are Nomisma dataset URIs.

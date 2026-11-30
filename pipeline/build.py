@@ -102,10 +102,12 @@ def main() -> None:
     if args.command == "training-data":
         from pipeline import training
         config = yaml.safe_load((ROOT / "data" / "sources.yaml").read_text())
-        out, info = training.build_training(args.build_dir, config["training"])
-        coins = sum(n for _, n in info["used"])
-        print(f"{out} ({out.stat().st_size / 1e6:.1f} MB): {coins:,} photographed coins from "
-              f"{len(info['used'])} collections; {len(info['left_out'])} sources left out")
+        out, info = training.build_training(args.build_dir, config.get("model_photos"))
+        print(f"{out} ({out.stat().st_size / 1e6:.1f} MB)")
+        for use in ("train", "test"):
+            chosen = [(name, n) for name, u, n in info["used"] if u == use]
+            print(f"  {use}: {sum(n for _, n in chosen):,} photographed coins from {len(chosen)} collections")
+        print(f"  left out: {len(info['left_out'])} collections")
         for name, why in info["left_out"]:
             print(f"  left out: {name[:48]:<48} {why}")
         print("Copy it to ml/data/ on the machine that trains. It holds non-commercial data: don't publish it.")

@@ -5,7 +5,8 @@ the search index made with the larger model. `release` writes two more files int
 
 - manifest.json: the release number, the model names, the input size, which ONNX Runtime backend
   to use, and every file's size and sha256. The publish script uploads exactly the files it lists.
-- LICENSE: CC BY-NC-SA 4.0, crediting every collection the models were trained on.
+- LICENSE: CC BY-NC-SA 4.0, crediting every collection the models were trained on, with the
+  licence or legal ground each one's photos were used on (`model_photos` in data/sources.yaml).
 
 Release numbers: the major number changes with new weights (every retrain moves the vectors, so
 an index only works with the model it was made for); the minor number with a new index from the
@@ -48,14 +49,17 @@ def licence_text(release: str, model: str, index_by: str, built: str, collection
              f"Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International, {LICENCE_URL}",
              "",
              "They were trained on photographs from the collections below, some of which allow only",
-             "non-commercial use. They may not be used commercially, and anything made from them must",
-             "be shared under the same licence, crediting these collections. Each photograph stays",
-             "under its collection's own terms.",
+             "non-commercial use, and some of which are used under US fair use and the EU text and",
+             "data mining exception rather than a licence. They may not be used commercially, and",
+             "anything made from them must be shared under the same licence, crediting these",
+             "collections. No photograph is included in them; each stays under its collection's own",
+             "terms. A rights holder who wants their photographs left out of future releases can ask",
+             f"at {REPO}/issues.",
              "",
-             f"Collections (training data built {built}), each with the licence it declares for its data:"]
+             f"Collections (training data built {built}), each with the ground its photos were used on:"]
     for c in collections:
         name = " ".join(re.sub(r"<br\s*/?>", " ", c["name"]).split())
-        lines += [f"  {name} ({c['uri']})", f"    {c['licence_url'] or 'no licence stated'}"]
+        lines += [f"  {name} ({c['uri']})", f"    {c['basis']}"]
     return "\n".join(lines) + "\n"
 
 

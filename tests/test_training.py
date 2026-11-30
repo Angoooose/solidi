@@ -1,30 +1,45 @@
 import gzip
 import sqlite3
+from pathlib import Path
+
+import pytest
+import yaml
 
 from pipeline import training
 
 POLICY = {
-    "licences": ["odbl", "publicdomain", "cc0", "/by/", "/by-nc/", "/by-nc-sa/"],
-    "excluded": {"bnf": "disputed"},
-    "unconfirmed": {"bm": "page not read"},
+    "ans": {"use": "train", "photos": "public domain before 1925", "basis": "public domain", "checked": "2026-11-29"},
+    "vienna": {"use": "train", "photos": "coin pages", "basis": "CC BY-NC-SA 3.0 AT", "checked": "2026-11-29"},
+    "princeton": {"use": "test", "photos": "personal and scholarly use", "basis": "scholarly use", "checked": "2026-11-29"},
+    "pas": {"use": "exclude", "reason": "terms forbid AI training"},
 }
 
 
-def test_usable_follows_the_policy():
-    by = "https://creativecommons.org/licenses/"
-    assert training.usable("ans", "http://opendatacommons.org/licenses/odbl/", POLICY) == (True, "")
-    assert training.usable("vienna", by + "by-nc-sa/3.0/de/deed.en", POLICY)[0]
-    assert training.usable("dnb", by + "by-nc/4.0/", POLICY)[0]
-    assert not training.usable("kenom", by + "by-nc-nd/4.0/", POLICY)[0]     # no derivatives
-    assert not training.usable("swiss", by + "by-nc-nd/4.0", POLICY)[0]      # no trailing slash
-    assert not training.usable("berlin", by + "by-sa/4.0/deed.en", POLICY)[0]
-    assert not training.usable("ashmolean", "https://hcr.ashmus.ox.ac.uk/content/copyright", POLICY)[0]
-    assert training.usable("rutgers", None, POLICY) == (False, "no licence stated")
-    assert training.usable("bnf", by + "by/4.0/", POLICY) == (False, "disputed")
-    assert training.usable("bm", by + "by-nc-sa/4.0/", POLICY) == (False, "licence not confirmed: page not read")
+def test_usable_follows_each_collections_entry_and_leaves_out_unlisted_ones():
+    assert training.usable("ans", POLICY) == ("train", "public domain")
+    assert training.usable("princeton", POLICY) == ("test", "scholarly use")
+    assert training.usable("pas", POLICY) == (None, "terms forbid AI training")
+    assert training.usable("new-museum", POLICY) == (None, "not reviewed: no entry in model_photos")
 
 
-def test_training_file_holds_only_usable_photographed_coins(tmp_path):
+def test_policy_mistakes_stop_the_build():
+    with pytest.raises(SystemExit, match="use should be one of"):
+        training.check_policy({"x": {"use": "maybe"}})
+    with pytest.raises(SystemExit, match="use train needs basis"):
+        training.check_policy({"x": {"use": "train", "photos": "p", "checked": "2026-11-29"}})
+    with pytest.raises(SystemExit, match="use exclude needs reason"):
+        training.check_policy({"x": {"use": "exclude"}})
+
+
+def test_sources_yaml_model_photos_is_valid():
+    config = yaml.safe_load((Path(__file__).parent.parent / "data" / "sources.yaml").read_text())
+    policy = training.check_policy(config["model_photos"])
+    assert policy["https://finds.org.uk/"]["use"] == "exclude"            # its terms forbid it, even for grading
+    assert policy["https://numismatics.org/sitnam/"]["use"] == "train"
+    assert policy["https://catalog.princeton.edu/numismatics"]["use"] == "test"
+
+
+def test_training_file_holds_only_train_and_test_coins_and_says_which(tmp_path):
     db = sqlite3.connect(tmp_path / "solidi.sqlite")
     db.executescript("""
         CREATE TABLE dataset (id TEXT PRIMARY KEY, slug TEXT, name TEXT, data_licence TEXT, image_licence TEXT);
@@ -40,18 +55,18 @@ def test_training_file_holds_only_usable_photographed_coins(tmp_path):
         INSERT INTO dataset VALUES
           ('ocre', 'ocre', 'OCRE', 'http://opendatacommons.org/licenses/odbl/', NULL),
           ('ans', NULL, 'ANS', 'http://opendatacommons.org/licenses/odbl/', NULL),
-          ('vienna', NULL, 'Vienna', 'https://creativecommons.org/licenses/by-nc-sa/3.0/de/deed.en', NULL),
-          ('bm', NULL, 'British Museum', 'http://creativecommons.org/licenses/by-nc-sa/4.0/', NULL),
-          ('kenom', NULL, 'KENOM', 'http://creativecommons.org/licenses/by-nc-nd/4.0/', NULL);
+          ('princeton', NULL, 'Princeton', 'http://opendatacommons.org/licenses/odbl/', NULL),
+          ('pas', NULL, 'PAS', 'http://creativecommons.org/licenses/by/3.0/', NULL),
+          ('new-museum', NULL, 'New Museum', 'https://creativecommons.org/publicdomain/zero/1.0/', NULL);
         INSERT INTO coin_type VALUES ('ocre/1', 'ocre', 'rome', 'Head', 'Victory', 'IMP', 'COS', 'RIC 1'),
                                      ('ocre/2', 'ocre', 'rome', 'Head', 'Pax', 'IMP', 'COS', 'RIC 2');
         INSERT INTO type_person VALUES ('ocre/1', 'trajan', 'portrait_obverse'), ('ocre/2', 'trajan', 'portrait_obverse');
         INSERT INTO type_denomination VALUES ('ocre/1', 'denarius'), ('ocre/2', 'denarius');
-        INSERT INTO specimen VALUES ('a', 'ans', 3.1), ('v', 'vienna', 3.0), ('b', 'bm', 3.2),
-                                    ('k', 'kenom', 3.3), ('nophoto', 'ans', 3.0);
-        INSERT INTO specimen_type VALUES ('a', 'ocre/1'), ('v', 'ocre/1'), ('b', 'ocre/2'), ('k', 'ocre/2'), ('nophoto', 'ocre/2');
-        INSERT INTO image (specimen_id, side, url) VALUES ('a', 'obverse', 'u1'), ('v', 'obverse', 'u2'),
-                                                          ('b', 'obverse', 'u3'), ('k', 'obverse', 'u4');
+        INSERT INTO specimen VALUES ('a', 'ans', 3.1), ('p', 'princeton', 3.0), ('x', 'pas', 3.2),
+                                    ('n', 'new-museum', 3.3), ('nophoto', 'ans', 3.0);
+        INSERT INTO specimen_type VALUES ('a', 'ocre/1'), ('p', 'ocre/1'), ('x', 'ocre/2'), ('n', 'ocre/2'), ('nophoto', 'ocre/2');
+        INSERT INTO image (specimen_id, side, url) VALUES ('a', 'obverse', 'u1'), ('p', 'obverse', 'u2'),
+                                                          ('x', 'obverse', 'u3'), ('n', 'obverse', 'u4');
     """)
     db.commit()
     db.close()
@@ -60,13 +75,14 @@ def test_training_file_holds_only_usable_photographed_coins(tmp_path):
     assert out.name == "dataset.sqlite.gz"
     (tmp_path / "check.sqlite").write_bytes(gzip.decompress(out.read_bytes()))
     db = sqlite3.connect(tmp_path / "check.sqlite")
-    assert [r[0] for r in db.execute("SELECT id FROM specimen ORDER BY id")] == ["a", "v"]
+    assert [r[0] for r in db.execute("SELECT id FROM specimen ORDER BY id")] == ["a", "p"]
     assert [r[0] for r in db.execute("SELECT url FROM image ORDER BY url")] == ["u1", "u2"]
     # Only the type the kept coins belong to, and its labels; the catalogue stays for its slug.
     assert [r[0] for r in db.execute("SELECT id FROM coin_type")] == ["ocre/1"]
     assert db.execute("SELECT count(*) FROM type_person").fetchone()[0] == 1
-    assert [r[0] for r in db.execute("SELECT id FROM dataset ORDER BY id")] == ["ans", "ocre", "vienna"]
+    assert list(db.execute("SELECT id, model_use, model_basis FROM dataset ORDER BY id")) == [
+        ("ans", "train", "public domain"), ("ocre", None, None), ("princeton", "test", "scholarly use")]
     assert "do not publish" in dict(db.execute("SELECT key, value FROM readme"))["use"]
-    assert info["used"] == [("ANS", 1), ("Vienna", 1)]
-    assert ("British Museum", "licence not confirmed: page not read") in info["left_out"]
-    assert ("KENOM", "licence does not allow it") in info["left_out"]
+    assert info["used"] == [("Princeton", "test", 1), ("ANS", "train", 1)]
+    assert info["left_out"] == [("New Museum", "not reviewed: no entry in model_photos"),
+                                ("PAS", "terms forbid AI training")]

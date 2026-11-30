@@ -1,7 +1,9 @@
 """What the dataset says about each photographed coin: its photos, its type and its coarse labels.
 
-Which collections are in the dataset at all is the pipeline's decision (data/sources.yaml,
-`training`). This module decides only how they are used: gallery, held out, or doubtful.
+Which collections are in the dataset, and whether each is trained on ("train": the gallery) or
+only graded against ("test": held out), is the pipeline's decision: `model_photos` in
+data/sources.yaml, written into the dataset table as model_use. This module only reads it, and
+marks the held-out coins whose labels are doubtful.
 
 A "specimen" is one physical coin. Its type is the label we want to predict; the portrait,
 denomination and mint are coarser labels that should be easier.
@@ -40,13 +42,6 @@ COLLECTIONS = {
     "https://numid.ub.tu-freiberg.de": "freiberg",
 }
 
-# Collections held out whole: never trained on and never searched, only used as test coins, so
-# a test coin never shares a photographer, background or lighting setup with the gallery. Every
-# other usable collection is part of the gallery and the training set.
-HELD_OUT = frozenset({"princeton", "fralin", "tongeren", "artic", "cologne", "cealex", "met",
-                      "furman", "pas", "bonn", "freiberg"})
-
-
 # Held-out coins whose type links can't be trusted, by (catalogue, collection). They are graded
 # apart from the rest, so a wrong label in the source isn't counted as the model's mistake.
 DOUBTFUL = {
@@ -77,13 +72,12 @@ class Specimen:
     obverse_class: str = ""          # what training calls this side: see `side_key`
     reverse_class: str = ""
     photos: list[Photo] = field(default_factory=list)
+    # A test coin, from a collection held out whole (model_use 'test'): never trained on or put in
+    # the gallery, so a query never shares a photographer, background or lighting with it.
+    held_out: bool = False
 
     def label(self, name: str) -> str | None:
         return getattr(self, name)
-
-    @property
-    def held_out(self) -> bool:
-        return self.collection in HELD_OUT
 
     @property
     def doubtful(self) -> bool:
@@ -134,6 +128,16 @@ def _collection(dataset_id: str) -> str:
     return COLLECTIONS.get(dataset_id) or dataset_id.split("//")[-1].strip("/").replace("/", "_")
 
 
+def model_uses(db: sqlite3.Connection) -> dict[str, str]:
+    """Each collection's model_use ('train' or 'test'), as the pipeline decided it. A dataset made
+    before collections carried one can't say which may be trained on, so it is refused."""
+    columns = {row[1] for row in db.execute("PRAGMA table_info(dataset)")}
+    if "model_use" not in columns:
+        raise SystemExit("This dataset doesn't say which collections may be trained on (no "
+                         "dataset.model_use). Make a new one with `uv run solidi training-data`.")
+    return {d: use for d, use in db.execute("SELECT id, model_use FROM dataset WHERE model_use IS NOT NULL")}
+
+
 def load(db_path: Path, size: int = 512) -> list[Specimen]:
     """Every usable specimen with at least one photo, in a stable order.
 
@@ -141,6 +145,7 @@ def load(db_path: Path, size: int = 512) -> list[Specimen]:
     ambiguous.
     """
     db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    uses = model_uses(db)
     labels = {
         "portrait": dict(db.execute(
             """SELECT type_id, group_concat(person_id, '+') FROM
@@ -165,6 +170,8 @@ def load(db_path: Path, size: int = 512) -> list[Specimen]:
             ORDER BY s.id, i.side, i.url""")
     for sid, dataset_id, type_id, side, url, iiif in rows:
         specimen = specimens.get(sid)
+        if specimen is None and uses.get(dataset_id) not in ("train", "test"):
+            continue   # the pipeline only writes coins of train and test collections; never guess
         if specimen is None:
             corpus, mint, obverse, reverse, obv_legend, rev_legend = types.get(type_id, (None,) * 6)
             portrait = labels["portrait"].get(type_id)
@@ -174,7 +181,8 @@ def load(db_path: Path, size: int = 512) -> list[Specimen]:
                 portrait=portrait, denomination=denomination, mint=mint,
                 design=design_key(type_id, portrait, denomination, obverse, reverse),
                 obverse_class=side_key(type_id, "obverse", denomination, obverse, portrait, obv_legend),
-                reverse_class=side_key(type_id, "reverse", denomination, reverse, rev_legend))
+                reverse_class=side_key(type_id, "reverse", denomination, reverse, rev_legend),
+                held_out=uses[dataset_id] == "test")
         if any(p.side == side for p in specimen.photos):
             continue   # one photo per side is enough
         specimen.photos.append(Photo(photo_key(url), sid, side, sized_url(url, iiif, size)))
@@ -193,20 +201,20 @@ def sample_types(specimens: list[Specimen], n: int) -> list[Specimen]:
 
 
 def census(db_path: Path) -> list[dict]:
-    """Every collection in the dataset: its coins, its declared licence and how it is used."""
+    """Every collection in the dataset: its coins, how the model uses it ('gallery' for train,
+    'held out' for test), the ground it is used on, and the licence it declares for its data."""
     db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    model_uses(db)
     rows = db.execute(
-        """SELECT d.id, d.name, d.data_licence, count(DISTINCT s.id)
+        """SELECT d.id, d.name, d.data_licence, d.model_use, d.model_basis, count(DISTINCT s.id)
              FROM specimen s JOIN dataset d ON d.id = s.dataset_id
             WHERE s.id IN (SELECT specimen_id FROM image)
               AND s.id IN (SELECT specimen_id FROM specimen_type GROUP BY specimen_id HAVING count(*) = 1)
+              AND d.model_use IN ('train', 'test')
             GROUP BY d.id ORDER BY count(DISTINCT s.id) DESC""").fetchall()
     db.close()
-    out = []
-    for dataset_id, name, licence, coins in rows:
-        collection = _collection(dataset_id)
-        out.append({"collection": collection, "name": name or dataset_id, "uri": dataset_id, "coins": coins,
-                    "licence_url": licence or "",
-                    "role": "held out" if collection in HELD_OUT else "gallery",
-                    "licence": (licence or "").split("licenses/")[-1].strip("/") or "none stated"})
-    return out
+    return [{"collection": _collection(dataset_id), "name": name or dataset_id, "uri": dataset_id, "coins": coins,
+             "role": "gallery" if use == "train" else "held out", "basis": basis or "",
+             "licence_url": licence or "",
+             "licence": (licence or "").split("licenses/")[-1].strip("/") or "none stated"}
+            for dataset_id, name, licence, use, basis, coins in rows]

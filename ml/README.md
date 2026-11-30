@@ -16,11 +16,16 @@ uv run solidi training-data      # writes build/training/dataset.sqlite.gz (abou
 Copy that file into `ml/data/` on the machine that will train. That is the only thing to move;
 every command below reads it from there and unpacks it by itself.
 
-The file lists photographed coins from every collection whose licence lets a non-commercial
-project train on its photos. Which collections those are is decided in one place, `training` in
-`data/sources.yaml`. It includes collections under non-commercial licences, so **don't publish
-the file, and share weights trained on it only under CC BY-NC-SA 4.0, crediting the collections**.
-Such weights can never be used commercially.
+The file lists photographed coins from the collections the model may use. That is decided in one
+place, `model_photos` in `data/sources.yaml`: one entry per collection, on its photos' own terms
+(not its data licence), saying whether it is trained on (`train`), only graded against (`test`)
+or left out (`exclude`), on what basis, and when that was checked. A collection with no entry is
+left out. Each collection's use and basis travel in the file's dataset table, so this folder
+never needs `sources.yaml`; a file made before that is refused.
+
+It includes collections under non-commercial licences and photos used under US fair use, so
+**don't publish the file, and share weights trained on it only under CC BY-NC-SA 4.0, crediting
+the collections**. Such weights can never be used commercially.
 
 ## Run
 
@@ -124,8 +129,8 @@ from its scores are far too high to mean anything; it only shows that everything
 
 1. Every photo is cut down to the coin (the largest roundish object that stands out from the
    background) and turned into a vector, obverse and reverse separately.
-2. Most collections form the gallery, which is also what the model trains on. A few are held out
-   whole (`HELD_OUT` in `src/solidi_ml/records.py`): never trained on, never searched.
+2. The `train` collections form the gallery, which is also what the model trains on. The `test`
+   collections are held out whole: never trained on, never searched, never released.
 3. Each test coin's two sides are compared with every gallery coin's. Types are ranked by their
    best-matching coin, and we record where the true type lands.
 
