@@ -50,8 +50,8 @@ def _run_dir(args, kind: str) -> Path:
 
 
 def _save(out: Path, report: dict, text: str) -> None:
-    (out / "report.json").write_text(json.dumps(report, indent=2))
-    (out / "report.md").write_text(text)
+    (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")
+    (out / "report.md").write_text(text, encoding="utf-8", newline="\n")
     print("\n" + text)
     print(f"saved in {out}")
 
@@ -146,14 +146,14 @@ def _train(args) -> None:
                             lr=args.lr, cached_teacher=args.cached_teacher)
         distil(specimens, Path(args.data), Path(args.runs) / args.name, teaching,
                device=args.device, workers=args.workers)
-        print("\n" + (Path(args.runs) / args.name / "report.md").read_text())
+        print("\n" + (Path(args.runs) / args.name / "report.md").read_text(encoding="utf-8"))
         return
     from .train import Settings, train
     settings = Settings(model=args.model, resolution=args.resolution, epochs=args.epochs,
                         batch_size=args.batch_size, lr=args.lr, head_lr=args.head_lr)
     train(specimens, Path(args.data), Path(args.runs) / args.name, settings,
           device=args.device, workers=args.workers)
-    print("\n" + (Path(args.runs) / args.name / "report.md").read_text())
+    print("\n" + (Path(args.runs) / args.name / "report.md").read_text(encoding="utf-8"))
 
 
 def main() -> None:

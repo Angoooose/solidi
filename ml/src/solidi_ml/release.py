@@ -91,7 +91,7 @@ def write(export_dir: Path, release: str, data_dir: Path, small: Path | None = N
     `small` and `base` are the query and gallery models' best.pt, if not where the report says."""
     if not re.fullmatch(r"[1-9]\d*\.\d+", release):
         raise SystemExit(f"--release should look like 1.0, not {release!r}")
-    report = json.loads((export_dir / "report.json").read_text())
+    report = json.loads((export_dir / "report.json").read_text(encoding="utf-8"))
     db = dataset.locate(data_dir)
     if dataset.describe(db) != report["dataset"]:
         raise SystemExit(f"{export_dir} was made from the dataset {report['dataset']!r}, but {db} is "
@@ -103,7 +103,7 @@ def write(export_dir: Path, release: str, data_dir: Path, small: Path | None = N
     index_by = model if report["gallery_model"] == report["query_model"] else f"{FAMILY} {major} {index_size}"
     collections = records.census(db)
     trained_on = [c for c in collections if c["role"] == "gallery"]
-    (export_dir / "LICENSE").write_text(licence_text(release, model, index_by, built, trained_on))
+    (export_dir / "LICENSE").write_text(licence_text(release, model, index_by, built, trained_on), encoding="utf-8", newline="\n")
 
     graded = next(row for row in report["models"] if row["file"] == SHIPPED)
     files = {name: {"bytes": (export_dir / name).stat().st_size, "sha256": sha256(export_dir / name)}
@@ -118,6 +118,6 @@ def write(export_dir: Path, release: str, data_dir: Path, small: Path | None = N
         "licence": {"name": LICENCE, "url": LICENCE_URL, "file": "LICENSE"},
         "files": files,
     }
-    (export_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (export_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     hub.stage(export_dir, manifest, report, collections, small, base)
     return manifest

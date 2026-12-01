@@ -82,8 +82,8 @@ def stage(export_dir: Path, manifest: dict, report: dict, collections: list[dict
         name = f"{manifest['name']} {major} {size.title()}"
         configs[size] = {"name": name, **weights_file(best, hub / size / "model.safetensors",
                                                       {"name": name, "release": release})}
-        (hub / size / "config.json").write_text(json.dumps(configs[size], indent=2) + "\n")
-    (hub / "README.md").write_text(model_card(manifest, report, collections, configs))
+        (hub / size / "config.json").write_text(json.dumps(configs[size], indent=2) + "\n", encoding="utf-8", newline="\n")
+    (hub / "README.md").write_text(model_card(manifest, report, collections, configs), encoding="utf-8", newline="\n")
     return hub
 
 
@@ -258,9 +258,9 @@ def upload(export_dir: Path, repo: str, api=None, log=print) -> dict:
     hub = export_dir / FOLDER
     if not (hub / BROWSER / "manifest.json").exists():
         raise SystemExit(f"{hub} not found: run `solidi-ml release` on this export first.")
-    manifest = json.loads((hub / BROWSER / "manifest.json").read_text())
+    manifest = json.loads((hub / BROWSER / "manifest.json").read_text(encoding="utf-8"))
     card = hub / "README.md"
-    card.write_text(card.read_text().replace(REPO_PLACEHOLDER, repo))
+    card.write_text(card.read_text(encoding="utf-8").replace(REPO_PLACEHOLDER, repo), encoding="utf-8", newline="\n")
     tag = f"v{manifest['release']}"
     local = {p.relative_to(hub).as_posix(): p for p in sorted(hub.rglob("*")) if p.is_file()}
     for name, told in manifest["files"].items():
