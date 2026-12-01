@@ -95,6 +95,7 @@ def model_card(manifest: dict, report: dict, collections: list[dict], configs: d
     tested = [c for c in collections if c["role"] == "held out"]
     bases = sorted({f"timm/{c['timm_model']}" for c in configs.values()})
     small = configs["small"]
+    shown = "base" if "base" in configs else "small"
     lines = [
         "---",
         "license: cc-by-nc-sa-4.0",
@@ -191,12 +192,13 @@ def model_card(manifest: dict, report: dict, collections: list[dict], configs: d
         "",
         "```python",
         "import timm",
+        "from huggingface_hub import snapshot_download",
         "from safetensors.torch import load_file",
         "",
-        'weights = load_file(f"{folder}/base/model.safetensors")' if "base" in configs
-        else 'weights = load_file(f"{folder}/small/model.safetensors")',
-        f'model = timm.create_model("{(configs.get("base") or small)["timm_model"]}", pretrained=False, '
-        f'num_classes=0, img_size={(configs.get("base") or small)["img_size"]})',
+        f'folder = snapshot_download("{REPO_PLACEHOLDER}", revision="v{release}", allow_patterns="{shown}/*")',
+        f'weights = load_file(f"{{folder}}/{shown}/model.safetensors")',
+        f'model = timm.create_model("{configs[shown]["timm_model"]}", pretrained=False, '
+        f'num_classes=0, img_size={configs[shown]["img_size"]})',
         'model.load_state_dict({k: v for k, v in weights.items() if not k.startswith("projection.")})',
         "```",
         "",
@@ -207,8 +209,8 @@ def model_card(manifest: dict, report: dict, collections: list[dict], configs: d
         "SITNAM photographs, clippings from auction catalogues gathered by the American Numismatic",
         "Society, carry no licence and are used under US fair use and the EU text and data mining",
         "exception. No photograph is included in this repository; each stays under its collection's",
-        "own terms. A rights holder who wants their photographs left out of future releases can ask at",
-        "https://github.com/Angoooose/solidi/issues.",
+        "own terms. A rights holder who wants their photographs left out of future releases can email",
+        "contact@solidi.org.",
         "",
         "| Collection | Coins | Used on |",
         "|---|---|---|",
