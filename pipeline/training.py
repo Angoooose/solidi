@@ -13,7 +13,7 @@ knows the gallery from the test collections, and the release credits each collec
 ground it was used on, without needing this repository's sources.yaml.
 
 The file includes collections under non-commercial licences and photos used under fair use, so it
-is not for publishing: copy it to the machine that trains. Weights trained on it must be shared
+is not for publishing. Weights trained on it must be shared
 under CC BY-NC-SA 4.0, crediting the collections in its dataset table.
 
 Output: build/training/dataset.sqlite.gz

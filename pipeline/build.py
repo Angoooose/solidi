@@ -110,7 +110,7 @@ def main() -> None:
         print(f"  left out: {len(info['left_out'])} collections")
         for name, why in info["left_out"]:
             print(f"  left out: {name[:48]:<48} {why}")
-        print("Copy it to ml/data/ on the machine that trains. It holds non-commercial data: don't publish it.")
+        print("ml/ reads it from ml/data/. It holds non-commercial data: don't publish it.")
         return
     if args.command == "score-images":
         raw = args.build_dir / "raw"

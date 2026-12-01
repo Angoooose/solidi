@@ -1,7 +1,7 @@
 """The data every command reads: one file, data/dataset.sqlite.
 
 The pipeline makes it (`uv run solidi training-data`, in the repo root) and writes
-build/training/dataset.sqlite.gz. Copy that into ml/data/ on the machine that trains; it is
+build/training/dataset.sqlite.gz. Put that in ml/data/; it is
 unpacked the first time a command runs, and again whenever a newer copy is dropped in.
 """
 

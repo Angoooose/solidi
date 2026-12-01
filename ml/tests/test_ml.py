@@ -518,15 +518,16 @@ def test_release_lists_the_browser_files_and_credits_the_training_collections(tm
     out.mkdir()
     for name in ("model.onnx", "model-int8.onnx", "index.bin", "index.json"):
         (out / name).write_bytes(name.encode())
+    small, base = _best_pt(tmp_path / "s.pt", head=True), _best_pt(tmp_path / "b.pt")
     (out / "report.json").write_text(json.dumps({
-        "dataset": "built 2026-11-22, 2 collections", "query_model": "s.pt", "gallery_model": "b.pt",
+        "dataset": "built 2026-11-22, 2 collections", "query_model": str(small), "gallery_model": str(base),
         "resolution": 224, "queries": 10, "index": {"types": 5},
         "models": [{"file": "model-int8.onnx", "type_top1": 0.5, "type_top10": 0.8, "design_top10": 0.9}]}))
     monkeypatch.setattr(dataset, "locate", lambda d: d / "db")
     monkeypatch.setattr(dataset, "describe", lambda db: "built 2026-11-22, 2 collections")
     monkeypatch.setattr(records, "census", lambda db: [
-        {"name": "Trained<br>Museum", "uri": "https://a.org", "basis": "CC BY-NC 4.0", "role": "gallery"},
-        {"name": "Graded Museum", "uri": "https://b.org", "basis": "CC0", "role": "held out"}])
+        {"name": "Trained<br>Museum", "uri": "https://a.org", "basis": "CC BY-NC 4.0", "role": "gallery", "coins": 7},
+        {"name": "Graded Museum", "uri": "https://b.org", "basis": "CC0", "role": "held out", "coins": 3}])
     made = release.write(out, "1.0", tmp_path)
     assert made["model"]["name"] == "Sema 1 Small" and made["index"]["built_by"] == "Sema 1 Base"
     assert made["dataset"] == "2026-11-22" and made["export"] == "20261126-223738"
@@ -541,3 +542,112 @@ def test_release_lists_the_browser_files_and_credits_the_training_collections(tm
     monkeypatch.setattr(dataset, "describe", lambda db: "built 2026-12-01, 3 collections")
     with pytest.raises(SystemExit):
         release.write(out, "1.0", tmp_path)
+
+
+def _best_pt(path, head: bool = False):
+    """A best.pt as `train` (or, with a head, `distil`) writes it, with a tiny network."""
+    import torch
+    saved = {"backbone": {"blocks.0.weight": torch.randn(4, 3), "norm.bias": torch.zeros(4)},
+             "settings": {"model": "vit_tiny_test", "resolution": 224 if head else 336}}
+    if head:
+        saved["head"] = {"weight": torch.randn(6, 4), "bias": torch.zeros(6)}
+    torch.save(saved, path)
+    return path
+
+
+def test_release_stages_the_hugging_face_folder(tmp_path, monkeypatch):
+    import json
+    import pytest
+    from safetensors.torch import load_file
+    from solidi_ml import dataset, release
+    test_release_lists_the_browser_files_and_credits_the_training_collections(tmp_path, monkeypatch)
+    out = tmp_path / "20261126-223738-export"
+    monkeypatch.setattr(dataset, "describe", lambda db: "built 2026-11-22, 2 collections")
+    hub = out / "hub"
+    (hub / "stale.txt").write_text("from an earlier run")
+    release.write(out, "1.0", tmp_path)
+    assert sorted(p.relative_to(hub).as_posix() for p in hub.rglob("*") if p.is_file()) == [
+        "LICENSE", "README.md", "base/config.json", "base/model.safetensors",
+        "browser/LICENSE", "browser/index.bin", "browser/index.json", "browser/manifest.json",
+        "browser/model-int8.onnx", "small/config.json", "small/model.safetensors"]
+    assert (hub / "browser" / "manifest.json").read_text() == (out / "manifest.json").read_text()
+
+    small = load_file(hub / "small" / "model.safetensors")      # timm's names, and the layer apart
+    assert set(small) == {"blocks.0.weight", "norm.bias", "projection.weight", "projection.bias"}
+    assert set(load_file(hub / "base" / "model.safetensors")) == {"blocks.0.weight", "norm.bias"}
+    config = json.loads((hub / "small" / "config.json").read_text())
+    assert config["name"] == "Sema 1 Small" and config["projection"] == [4, 6] and config["img_size"] == 224
+    assert json.loads((hub / "base" / "config.json").read_text())["projection"] is None
+
+    card = (hub / "README.md").read_text()
+    assert card.startswith("---\nlicense: cc-by-nc-sa-4.0\n") and "  - timm/vit_tiny_test" in card
+    assert "| [Trained Museum](https://a.org) | 7 | CC BY-NC 4.0 |" in card
+    assert "| [Graded Museum](https://b.org) | 3 | CC0 |" in card
+    assert "Right type first | 50.0%" in card and "Apache License 2.0" in card and "/issues" in card
+
+    with pytest.raises(SystemExit, match="--teacher"):
+        release.write(out, "1.0", tmp_path, base=tmp_path / "moved.pt")
+
+
+class _FakeHub:
+    """Hugging Face as `upload` sees it: tags, a commit, and the files it then reports."""
+
+    def __init__(self, tags=(), corrupt=None):
+        self.tags, self.corrupt, self.files, self.calls = list(tags), corrupt, {}, []
+
+    def whoami(self):
+        return {"name": "someone"}
+
+    def create_repo(self, repo, **kw):
+        self.calls.append("create_repo")
+
+    def list_repo_refs(self, repo):
+        from types import SimpleNamespace
+        return SimpleNamespace(tags=[SimpleNamespace(name=t) for t in self.tags])
+
+    def upload_folder(self, *, repo_id, folder_path, delete_patterns, **kw):
+        from pathlib import Path
+        from types import SimpleNamespace
+        assert delete_patterns == "*"
+        root = Path(folder_path)
+        self.files = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        self.files[".gitattributes"] = b"*.safetensors filter=lfs"
+        if self.corrupt:
+            self.files[self.corrupt] += b"!"
+        return SimpleNamespace(oid="abc123")
+
+    def create_tag(self, repo, *, tag, revision, **kw):
+        self.tags.append(tag)
+        self.calls.append(f"tag {tag} at {revision}")
+
+    def model_info(self, repo, *, revision, files_metadata):
+        import hashlib
+        from types import SimpleNamespace
+        lfs = lambda name, data: SimpleNamespace(sha256=hashlib.sha256(data).hexdigest()) \
+            if name.endswith((".safetensors", ".onnx", ".bin")) else None
+        blob = lambda data: hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+        return SimpleNamespace(siblings=[SimpleNamespace(rfilename=n, lfs=lfs(n, d), blob_id=blob(d))
+                                         for n, d in self.files.items()])
+
+
+def test_upload_tags_the_release_and_checks_every_file(tmp_path, monkeypatch):
+    import pytest
+    from solidi_ml import hub
+    test_release_stages_the_hugging_face_folder(tmp_path, monkeypatch)
+    out = tmp_path / "20261126-223738-export"
+    fake = _FakeHub()
+    done = hub.upload(out, "solidiorg/sema", api=fake, log=lambda *a: None)
+    assert done["tag"] == "v1.0" and done["files"] == 11 and fake.calls[-1] == "tag v1.0 at abc123"
+    assert 'snapshot_download("solidiorg/sema", revision="v1.0"' in (out / "hub" / "README.md").read_text()
+
+    with pytest.raises(SystemExit, match="already has v1.0"):        # a release never changes
+        hub.upload(out, "solidiorg/sema", api=fake, log=lambda *a: None)
+    with pytest.raises(SystemExit, match="small/model.safetensors: differs"):
+        hub.upload(out, "solidiorg/sema", api=_FakeHub(corrupt="small/model.safetensors"), log=lambda *a: None)
+    with pytest.raises(SystemExit, match="README.md: differs"):
+        hub.upload(out, "solidiorg/sema", api=_FakeHub(corrupt="README.md"), log=lambda *a: None)
+    (out / "hub" / "browser" / "index.bin").write_bytes(b"changed")
+    with pytest.raises(SystemExit, match="doesn't match its manifest"):
+        hub.upload(out, "solidiorg/sema", api=_FakeHub(), log=lambda *a: None)
+    with pytest.raises(SystemExit, match="run `solidi-ml release`"):
+        hub.upload(tmp_path, "solidiorg/sema", api=_FakeHub(), log=lambda *a: None)

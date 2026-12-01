@@ -117,12 +117,24 @@ def _export(args) -> None:
 def _release(args) -> None:
     from . import release
     out = Path(args.export)
-    made = release.write(out, args.release, Path(args.data))
+    made = release.write(out, args.release, Path(args.data),
+                         small=Path(args.weights) if args.weights else None,
+                         base=Path(args.teacher) if args.teacher else None)
     print(f"{made['name']} {made['release']}: {made['model']['name']}, index by {made['index']['built_by']}")
     for name, f in made["files"].items():
         print(f"  {name:<18} {f['bytes'] / 1e6:6.1f} MB  {f['sha256'][:12]}")
-    print(f"wrote {out / 'manifest.json'} and {out / 'LICENSE'}\n"
-          f"publish from site/: npm run sema:publish -- {out.resolve()}")
+    staged = out / "hub"
+    print(f"wrote {out / 'manifest.json'}, {out / 'LICENSE'} and {staged}/ "
+          f"({sum(p.stat().st_size for p in staged.rglob('*') if p.is_file()) / 1e6:.0f} MB)\n"
+          f"share it: `solidi-ml upload {out}` (Hugging Face), "
+          f"`npm run sema:publish -- {out.resolve()}` (from site/)")
+
+
+def _upload(args) -> None:
+    from . import hub
+    done = hub.upload(Path(args.export), args.repo)
+    print(f"{done['repo']} {done['tag']}: {done['files']} files, each checked against the local copy\n"
+          f"{done['url']}")
 
 
 def _train(args) -> None:
@@ -204,7 +216,15 @@ def main() -> None:
                                     help="mark an export as a Sema release: write its manifest and licence")
     releasing.add_argument("export", help="the folder `export` wrote, runs/<time>-export")
     releasing.add_argument("--release", required=True, help="the release number, e.g. 1.0")
+    releasing.add_argument("--weights", help="the query model's best.pt, if not where the export's report says")
+    releasing.add_argument("--teacher", metavar="WEIGHTS",
+                           help="the gallery model's best.pt, if not where the export's report says")
     releasing.set_defaults(run=_release)
+    uploading = commands.add_parser("upload", help="share a release on Hugging Face: the hub/ folder "
+                                                   "`release` wrote (needs `hf auth login`)")
+    uploading.add_argument("export", help="the export folder, with hub/ in it")
+    uploading.add_argument("--repo", default="solidiorg/sema", help="the Hugging Face model repo (default %(default)s)")
+    uploading.set_defaults(run=_upload)
     training = commands.add_parser("train", parents=[common, machine],
                                    help="fine-tune the model; run again with the same --name to resume")
     training.add_argument("--name", default="finetune", help="the run's folder under --runs")

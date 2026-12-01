@@ -11,3 +11,7 @@ npm run summaries          # after `solidi build`, before `solidi export-d1`: ea
 # export, then load build/solidi-*.sql into the remote D1
 npm run facets:remote      # after loading: the coinage filter index, to KV (src/lib/facet/)
 ```
+
+## Sema releases
+
+`npm run sema:publish` uploads a Sema release (see [ml/](../ml/README.md)) to the `solidi-assets` R2 bucket, served at `assets.solidi.org`. The bucket's CORS rules are set once with `wrangler r2 bucket cors set solidi-assets --file r2-cors.json`.
