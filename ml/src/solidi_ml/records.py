@@ -119,6 +119,9 @@ def photo_key(url: str) -> str:
 
 def sized_url(url: str, iiif_service: str | None, size: int) -> str:
     """Ask an IIIF host for the picture fitted inside size x size; other hosts give what they give."""
+    if iiif_service and "artic.edu" in iiif_service:
+        # The Art Institute serves only its standard sizes (HTTP 403 for any other); download shrinks it.
+        return f"{iiif_service.rstrip('/')}/full/843,/0/default.jpg"
     if iiif_service:
         return f"{iiif_service.rstrip('/')}/full/!{size},{size}/0/default.jpg"
     return url
