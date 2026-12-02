@@ -1,0 +1,18 @@
+---
+/*
+ * Identify a coin from photos of it. The model runs in the visitor's browser
+ * (components/identify.tsx, lib/sema/); the server only turns the ranked type ids into cards.
+ */
+import Base from "@/layouts/Base.astro"
+import SiteHeader from "@/components/SiteHeader.astro"
+import SiteFooter from "@/components/SiteFooter.astro"
+import { Identify } from "@/components/identify"
+---
+
+<Base title="Identify a coin" description="Photograph both sides of an ancient coin and see the types it looks most like. The photos stay in your browser.">
+  <SiteHeader />
+  <main class="mx-auto max-w-page px-[clamp(20px,4vw,56px)] pt-6 pb-12 md:pt-14 md:pb-24">
+    <Identify client:load />
+  </main>
+  <SiteFooter />
+</Base>

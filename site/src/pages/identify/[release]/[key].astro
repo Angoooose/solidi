@@ -1,0 +1,33 @@
+---
+/*
+ * A saved identification: /identify/<release>/<key>, the link the Identify page moves to once it
+ * has results (lib/sema/key.ts). The key holds the ranked matches, so this renders them without the
+ * model; the photos of your coin come from this browser's storage, if they are there
+ * (lib/sema/saved.ts). A key this site didn't make goes back to /identify.
+ */
+import { env } from "cloudflare:workers"
+import Base from "@/layouts/Base.astro"
+import SiteHeader from "@/components/SiteHeader.astro"
+import SiteFooter from "@/components/SiteFooter.astro"
+import { Identify } from "@/components/identify"
+import { identifyTypes, rankMatches } from "@/lib/identify"
+import { decodeKey, RELEASE_PATTERN } from "@/lib/sema/key"
+import { releaseTypes } from "@/lib/sema/types"
+
+const { release = "", key = "" } = Astro.params
+const matches = RELEASE_PATTERN.test(release) ? decodeKey(key) : null
+const types = matches && (await releaseTypes(release))
+if (!matches || !types) return Astro.redirect("/identify")
+
+const found = matches.filter((m) => m.at < types.length).map((m) => ({ type: types[m.at], score: m.score }))
+const cards = await identifyTypes(env.DB, found.map((f) => f.type))
+const ranked = rankMatches(cards, new Map(found.map((f) => [f.type, f.score])))
+---
+
+<Base title="Results for a coin">
+  <SiteHeader />
+  <main class="mx-auto max-w-page px-[clamp(20px,4vw,56px)] pt-6 pb-12 md:pt-14 md:pb-24">
+    <Identify client:load saved={{ path: Astro.url.pathname, ranked, total: types.length }} />
+  </main>
+  <SiteFooter />
+</Base>

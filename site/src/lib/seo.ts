@@ -13,6 +13,8 @@ const SCOPED_INDEXES = ["/people", "/mints", "/denominations", "/subjects"]
 
 export function canonicalView(url: URL): { canonical: string; indexable: boolean } {
   const path = url.pathname
+  // A saved identification (pages/identify/[release]/[key].astro): one person's results, not a page to index.
+  if (path.startsWith("/identify/")) return { canonical: "/identify", indexable: false }
   const keys = [...url.searchParams.keys()]
   if (keys.length === 0) return { canonical: path, indexable: true }
   const collection = url.searchParams.get("collection")
