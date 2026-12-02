@@ -1,0 +1,188 @@
+---
+/*
+ * Models: Sema, the two models behind Identify a coin. What each one does, how well the release
+ * does on coins it never saw, where to get it, and every release. lib/sema/releases.ts holds the
+ * numbers, copied from each release's manifest and model card.
+ */
+import Base from "@/layouts/Base.astro"
+import SiteHeader from "@/components/SiteHeader.astro"
+import SiteFooter from "@/components/SiteFooter.astro"
+import { fmt } from "@/lib/categories"
+import { GITHUB_URL } from "@/lib/footer"
+import { ExternalLink } from "@/components/external-link"
+import { SEMA_HUB, SEMA_RELEASES, currentSema } from "@/lib/sema/releases"
+
+const sema = currentSema()
+const major = sema.release.split(".")[0]
+/* Model names never break across lines. */
+const small = `Sema\u00a0${major}\u00a0Small`
+const base = `Sema\u00a0${major}\u00a0Base`
+const date = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+const mb = (bytes: number, digits = 0) => `${(bytes / 1e6).toFixed(digits)} MB`
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`
+
+const facts: [string, string][] = [
+  ["Current release", `Sema ${sema.release}`],
+  ["Released", date(sema.date)],
+  ["Coin types", fmt(sema.types)],
+  ["Size", mb(sema.download)],
+  ["Licence", sema.licence.name],
+]
+const scores: [number, string][] = [
+  [sema.graded.typeTop1, "The right type comes first"],
+  [sema.graded.typeTop10, "The right type is in the first ten"],
+  [sema.graded.designTop10, "The right design is in the first ten"],
+]
+
+const underline = "underline decoration-[#c9c9c4] underline-offset-4 transition-colors hover:decoration-ink"
+const section = "grid gap-x-12 gap-y-6 border-t border-hairline py-12 md:grid-cols-[320px_minmax(0,1fr)] md:py-14"
+const h2 = "m-0 font-serif text-heading font-normal"
+const note = "m-0 max-w-[62ch] text-body leading-[1.6] text-graphite text-pretty"
+const th = "border-b border-ink pr-6 pb-2.5 text-left align-bottom text-ui font-normal text-stone"
+const modelTh = "border-b border-ink pr-6 pb-3 text-left align-bottom font-serif text-title font-normal text-ink"
+const td = "border-b border-hairline py-3.25 pr-6 align-baseline text-ui leading-[1.45]"
+const button = "inline-flex h-11 items-center gap-2.5 border border-input bg-white px-4.5 text-ui text-ink transition-colors hover:bg-wash"
+const arrow = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg>'
+
+const models: [string, string, string][] = [
+  ["Job", "Reads your photos", "Made the index of types"],
+  ["Runs", "In your browser", "Once, before the release"],
+  ["Built on", `DINOv2 ViT-S/14, with registers`, `DINOv2 ViT-B/14, with registers`],
+  ["Trained on", `Taught by Sema ${major} Base to see coins the same way`, `${fmt(sema.training.coins)} photographed coins from ${sema.training.collections} collections`],
+  ["Image size", `${sema.small.resolution} px`, `${sema.base.resolution} px`],
+  ["File", mb(sema.small.bytes, 1), mb(sema.base.bytes, 1)],
+]
+---
+
+<Base
+  title="Models"
+  description={`Identify a coin runs on Sema ${sema.release}, two models made for Solidi that match a photograph of a coin to its type. How well it works, and where to download it.`}
+>
+  <SiteHeader />
+  <main class="mx-auto max-w-page px-[clamp(20px,4vw,56px)] pb-24">
+    {/* What it is, and the release in numbers */}
+    <section class="grid items-end gap-x-24 gap-y-12 pt-18 pb-16 md:grid-cols-[minmax(0,1fr)_400px]">
+      <div class="flex flex-col gap-7">
+        <h1 class="m-0 font-serif text-display font-normal">Models</h1>
+        <p class="m-0 max-w-[34em] font-serif text-reading text-pretty">
+          <a href="/identify" class={underline}>Identify a coin</a> runs on Sema, two models made for Solidi to match photographs of a coin to its type.
+          It runs in your browser, so your photos never leave your device.
+        </p>
+      </div>
+      <dl class="m-0 grid grid-cols-[auto_1fr] border-t border-ink">
+        {facts.map(([label, value]) => (
+          <>
+            <dt class="border-b border-hairline py-2.75 pr-8 text-ui text-stone">{label}</dt>
+            <dd class="num m-0 border-b border-hairline py-2.75 text-right text-ui">{value}</dd>
+          </>
+        ))}
+      </dl>
+    </section>
+
+    {/* The two models */}
+    <section class={section}>
+      <div class="flex flex-col gap-3">
+        <h2 class={h2}>How it works</h2>
+        <p class="m-0 mt-1 text-body leading-[1.55] text-graphite text-pretty">
+          {base} studied photographs of every type to build an index. {small} is light enough for your browser: it reads your photos and looks them up
+          in that index.
+        </p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[560px] border-collapse">
+          <thead>
+            <tr>
+              <th scope="col" class={th}><span class="sr-only">Detail</span></th>
+              <th scope="col" class={modelTh}>Sema {major} Small</th>
+              <th scope="col" class={modelTh}>Sema {major} Base</th>
+            </tr>
+          </thead>
+          <tbody>
+            {models.map(([label, small, base]) => (
+              <tr>
+                <th scope="row" class={`${td} w-40 text-left font-normal text-stone`}>{label}</th>
+                <td class={`${td} num`}>{small}</td>
+                <td class={`${td} num`}>{base}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {/* How well it works */}
+    <section class={section}>
+      <h2 class={h2}>How well it works</h2>
+      <div class="flex flex-col gap-7">
+        <p class={note}>
+          Tested on {fmt(sema.graded.queries)} coins from {sema.graded.collections} collections that Sema was never trained on, each searched among all{" "}
+          {fmt(sema.types)} types using both of its sides.
+        </p>
+        <div class="grid gap-10 sm:grid-cols-3">
+          {scores.map(([value, label]) => (
+            <div class="flex flex-col gap-3 border-t border-ink pt-4">
+              <span class="num font-serif text-display">{pct(value)}</span>
+              <span class="relative block h-1 bg-hairline" aria-hidden="true">
+                <i class="absolute inset-y-0 left-0 bg-ink" style={`width: ${(value * 100).toFixed(1)}%`}></i>
+              </span>
+              <span class="text-ui text-stone">{label}</span>
+            </div>
+          ))}
+        </div>
+        <p class={note}>
+          Many types differ only in a small mark a photo may not show, so check the legend before relying on a match. Phone photos will do somewhat
+          worse.
+        </p>
+      </div>
+    </section>
+
+    {/* Download */}
+    <section class={section}>
+      <h2 class={h2}>Download</h2>
+      <div class="flex flex-col gap-5">
+        <p class={note}>
+          The weights and index are free to use under{" "}
+          <ExternalLink href={sema.licence.url} rel="license" className={`text-ink ${underline}`}>{sema.licence.name}</ExternalLink>, as long as you
+          credit the collections, don’t use them commercially and share what you make from them under the same licence. The model card lists every collection.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <ExternalLink href={`${SEMA_HUB}/tree/v${sema.release}`} className={button}>
+            Sema {sema.release} on Hugging Face<Fragment set:html={arrow} />
+          </ExternalLink>
+          <ExternalLink href={`${GITHUB_URL}/tree/main/ml`} className={button}>
+            Training code on GitHub<Fragment set:html={arrow} />
+          </ExternalLink>
+        </div>
+      </div>
+    </section>
+
+    {/* Every release */}
+    <section class={section}>
+      <h2 class={h2}>Releases</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[480px] border-collapse">
+          <thead>
+            <tr>
+              <th scope="col" class={th}>Release</th>
+              <th scope="col" class={th}>Date</th>
+              <th scope="col" class={th}>What changed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SEMA_RELEASES.map((r) => (
+              <tr>
+                <td class={`${td} num w-30`}>
+                  <ExternalLink href={`${SEMA_HUB}/tree/v${r.release}`} className={underline}>{r.release}</ExternalLink>
+                </td>
+                <td class={`${td} num w-50 text-stone`}>{date(r.date)}</td>
+                <td class={td}>{r.notes}, {fmt(r.types)} types</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <SiteFooter />
+</Base>

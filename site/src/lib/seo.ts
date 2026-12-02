@@ -28,7 +28,7 @@ export function canonicalView(url: URL): { canonical: string; indexable: boolean
 /** Search engines take at most 50,000 URLs per sitemap; type sitemaps stay well under. */
 export const TYPES_PER_SITEMAP = 40_000
 
-const STATIC_PAGES = ["/", "/people", "/mints", "/denominations", "/subjects", "/collections", "/about", "/sources"]
+const STATIC_PAGES = ["/", "/people", "/mints", "/denominations", "/subjects", "/collections", "/about", "/sources", "/models"]
 
 /** When the database was built: every page's lastmod, since pages change only with a new build. */
 export async function builtAt(db: D1Database): Promise<string | null> {
