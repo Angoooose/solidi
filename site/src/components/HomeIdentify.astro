@@ -40,29 +40,26 @@ const bar = (score: number) => `${Math.min(100, (score / 0.5) * 100).toFixed(0)}
   </div>
 
   <div class="grid gap-10 md:grid-cols-[360px_minmax(0,1fr)]">
-    <div class="flex flex-col justify-center pt-7 md:border-r md:border-hairline md:pr-10">
+    <div class="flex flex-col justify-center md:border-r md:border-hairline md:pr-10">
       <div class="grid grid-cols-2 items-start gap-7">
-        <div class="relative">
-          <span class="sr-only">Your photo</span>
-          <svg class="arc" viewBox="-16 -16 132 132" aria-hidden="true">
-            <path id="home-identify-arc-photo" d="M -4 50 A 54 54 0 0 1 104 50" fill="none"></path>
-            <text><textPath href="#home-identify-arc-photo" startOffset="50%" text-anchor="middle">Your photo</textPath></text>
-          </svg>
-          <span class="slot" aria-hidden="true"></span>
-          <span class="coin query" style={tile(data.query)} role="img" aria-label="A photograph of a silver coin of Tiberius"></span>
+        <div class="flex flex-col gap-4">
+          <div class="relative">
+            <span class="slot" aria-hidden="true"></span>
+            <span class="coin query" style={tile(data.query)} role="img" aria-label="A photograph of a silver coin of Tiberius"></span>
+          </div>
+          <span class="text-center text-ui text-stone">Your photo</span>
         </div>
         <div class="flex flex-col gap-4">
           <div class="relative">
-            <svg class="arc" viewBox="-16 -16 132 132" aria-hidden="true">
-              <path id="home-identify-arc-type" d="M -4 50 A 54 54 0 0 1 104 50" fill="none"></path>
-              <text><textPath href="#home-identify-arc-type" startOffset="50%" text-anchor="middle">Closest type</textPath></text>
-            </svg>
             <span class="slot dashed" aria-hidden="true"></span>
             <span class="coin late" style={tile(data.match.tile)} role="img" aria-label={`A museum coin of ${data.match.title}`}></span>
           </div>
-          <span class="late flex flex-col gap-0.5">
-            <a href={data.match.href} class="font-serif text-subtitle leading-[1.15] underline-offset-4 hover:underline">{data.match.title}</a>
-            <span class="text-ui text-stone">{data.match.detail}</span>
+          <span class="flex flex-col items-center gap-0.5 text-center">
+            <span class="text-ui text-stone">Best match</span>
+            <span class="late flex flex-col items-center gap-0.5">
+              <a href={data.match.href} class="font-serif text-subtitle leading-[1.15] underline-offset-4 hover:underline">{data.match.title}</a>
+              <span class="text-ui text-stone">{data.match.detail}</span>
+            </span>
           </span>
         </div>
       </div>
@@ -159,20 +156,6 @@ const bar = (score: number) => `${Math.min(100, (score / 0.5) * 100).toFixed(0)}
   .slot.dashed {
     opacity: 1;
     border: 1.5px dashed var(--color-field);
-  }
-  .arc {
-    position: absolute;
-    inset: -16%;
-    width: 132%;
-    height: 132%;
-    overflow: visible;
-    pointer-events: none;
-  }
-  .arc text {
-    font-size: 7.4px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    fill: var(--color-stone);
   }
 
   /* The last frame is the resting state; the animation plays from the first frame to it. */
