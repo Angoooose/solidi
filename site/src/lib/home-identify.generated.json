@@ -1,0 +1,287 @@
+{
+ "release": "1.0",
+ "image": "/home/identify.webp",
+ "tile": 200,
+ "sheet": {
+  "columns": 10,
+  "rows": 4
+ },
+ "field": {
+  "columns": 9,
+  "rows": 4
+ },
+ "query": {
+  "tile": 0,
+  "type": "ocre/ric.1(2).tib.30",
+  "specimen": "5ed68a9504e2fa64",
+  "collection": "Gallo-Roman Museum Tongeren"
+ },
+ "tiles": [
+  {
+   "tile": 1,
+   "stage": "near",
+   "type": "ocre/ric.5.post.54",
+   "specimen": "3124d41222978d5c",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 2,
+   "stage": "far",
+   "type": "ocre/ric.5.gall(1).54",
+   "specimen": "06a8fcbb54752e5d",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 3,
+   "stage": "close",
+   "rank": 2,
+   "score": 0.422,
+   "type": "ocre/ric.1(2).tib.26",
+   "specimen": "85eef8793081cd31",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 4,
+   "stage": "far",
+   "type": "ocre/ric.5.val_i.24",
+   "specimen": "c1ae0ac8c86f2cda",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 5,
+   "stage": "far",
+   "type": "ocre/ric.4.vo.182",
+   "specimen": "eb67e69b55b8cf5d",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 6,
+   "stage": "near",
+   "type": "ocre/ric.5.post.70",
+   "specimen": "d35e46ed1c7e013c",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 7,
+   "stage": "far",
+   "type": "ocre/ric.1(2).gal.164",
+   "specimen": "a3cba17c21cede77",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 8,
+   "stage": "close",
+   "rank": 3,
+   "score": 0.421,
+   "type": "ocre/ric.1(2).tib.28",
+   "specimen": "d75f59a6a4debd0b",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 9,
+   "stage": "far",
+   "type": "ocre/ric.5.post.93",
+   "specimen": "0228e2674a237642",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 10,
+   "stage": "far",
+   "type": "ocre/ric.4.ss.56A",
+   "specimen": "d0b66f3793d11f4a",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 11,
+   "stage": "near",
+   "type": "ocre/ric.4.gor_iii.83",
+   "specimen": "7fa3901b10f90266",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 12,
+   "stage": "far",
+   "type": "ocre/ric.2_1(2).ves.1311",
+   "specimen": "dd1c4cd3570e649b",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 13,
+   "stage": "far",
+   "type": "ocre/ric.2_3(2).hdn.64-66",
+   "specimen": "70be43740666d577",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 14,
+   "stage": "match",
+   "rank": 1,
+   "score": 0.52,
+   "type": "ocre/ric.1(2).tib.30",
+   "specimen": "4dd41d2e9a98d8fb",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 15,
+   "stage": "far",
+   "type": "ocre/ric.1(2).ot.9",
+   "specimen": "dec5e273edf3f9ea",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 16,
+   "stage": "far",
+   "type": "ocre/ric.5.post.76",
+   "specimen": "67fbc125f5f467ae",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 17,
+   "stage": "far",
+   "type": "ocre/ric.4.gor_iii.67",
+   "specimen": "2eb73a7a3f5ee782",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 18,
+   "stage": "near",
+   "type": "ocre/ric.5.post.89",
+   "specimen": "1a0a5044bfc2c6c6",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 19,
+   "stage": "far",
+   "type": "ocre/ric.2.ner.31_denarius",
+   "specimen": "25b13a7c2d485d6a",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 20,
+   "stage": "near",
+   "type": "ocre/ric.5.sala(1).7",
+   "specimen": "2aa3fb75deed726e",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 21,
+   "stage": "far",
+   "type": "ocre/ric.4.gor_iii.36",
+   "specimen": "6008eb7c44727648",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 22,
+   "stage": "far",
+   "type": "ocre/ric.4.gor_iii.88",
+   "specimen": "f74cfb9972e9d6d3",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 23,
+   "stage": "close",
+   "rank": 5,
+   "score": 0.323,
+   "type": "ocre/ric.2_1(2).ves.702",
+   "specimen": "5709742e366d46a8",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 24,
+   "stage": "far",
+   "type": "ocre/ric.4.ph_i.58",
+   "specimen": "716d7f274b2129f3",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 25,
+   "stage": "far",
+   "type": "ocre/ric.1(2).aug.207",
+   "specimen": "d4b6cbf6130ab4dd",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 26,
+   "stage": "near",
+   "type": "ocre/ric.4.gor_iii.93",
+   "specimen": "1722e523b85f1925",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 27,
+   "stage": "far",
+   "type": "ocre/ric.5.aur.159",
+   "specimen": "9d471cb0c32579b9",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 28,
+   "stage": "near",
+   "type": "ocre/ric.2_1(2).dom.695",
+   "specimen": "82838bb16ee09788",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 29,
+   "stage": "far",
+   "type": "ocre/ric.2_1(2).ves.699",
+   "specimen": "ccac2e63ee287547",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 30,
+   "stage": "far",
+   "type": "ocre/ric.4.gor_iii.63",
+   "specimen": "9a408079a7e3125f",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 31,
+   "stage": "close",
+   "rank": 6,
+   "score": 0.298,
+   "type": "ocre/ric.1(2).tib.29",
+   "specimen": "9bc3f0925806f5d7",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 32,
+   "stage": "far",
+   "type": "ocre/ric.4.gor_iii.34",
+   "specimen": "b409f203c0c918bb",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 33,
+   "stage": "far",
+   "type": "ocre/ric.2_3(2).hdn.2706-2708",
+   "specimen": "faf17b2140ed5311",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 34,
+   "stage": "near",
+   "type": "ocre/ric.5.gall(1).399",
+   "specimen": "d07bca7f05371516",
+   "collection": "Gallo-Roman Museum Tongeren"
+  },
+  {
+   "tile": 35,
+   "stage": "near",
+   "type": "ocre/ric.1(2).vit.82",
+   "specimen": "426ad61512835aea",
+   "collection": "Art Institute of Chicago"
+  },
+  {
+   "tile": 36,
+   "stage": "far",
+   "type": "ocre/ric.4.gor_iii.35",
+   "specimen": "127db31e7cedd75c",
+   "collection": "Gallo-Roman Museum Tongeren"
+  }
+ ],
+ "credits": [
+  "Art Institute of Chicago",
+  "Gallo-Roman Museum Tongeren"
+ ]
+}

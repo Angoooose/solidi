@@ -1,0 +1,225 @@
+---
+/*
+ * Home: Identify a coin. On the left, a photo of a coin and the type it is closest to; on the
+ * right, the field it was searched among. Once the section scrolls into view it loops slowly: the
+ * photo arrives, most of the field falls away at once, the closest few stay with their scores,
+ * and the closest is picked out and named. Without script the section shows that last frame.
+ *
+ * Every coin is a tile of one picture (lib/homeIdentify.ts says which), so the section costs one
+ * image and no script beyond starting the animation.
+ */
+import { buttonVariants } from "@/components/ui/button"
+import type { HomeIdentify } from "@/lib/homeIdentify"
+
+interface Props {
+  data: HomeIdentify
+}
+const { data } = Astro.props
+const { sheet } = data
+
+/* A tile of the sheet as a CSS background. */
+const tile = (n: number) => {
+  const col = n % sheet.columns
+  const row = Math.floor(n / sheet.columns)
+  return [
+    `background-image: url(${data.image})`,
+    `background-size: ${sheet.columns * 100}% ${sheet.rows * 100}%`,
+    `background-position: ${(col / (sheet.columns - 1)) * 100}% ${(row / (sheet.rows - 1)) * 100}%`,
+  ].join("; ")
+}
+/* Scores are cosine similarities; half is about as close as a photo comes, so it fills the bar. */
+const bar = (score: number) => `${Math.min(100, (score / 0.5) * 100).toFixed(0)}%`
+---
+
+<section class="home-identify flex flex-col gap-10 border-t border-hairline pt-18 pb-22" data-home-identify>
+  <div class="flex flex-col gap-3.5">
+    <h2 class="m-0 font-serif text-heading font-normal">Identify a coin</h2>
+    <p class="m-0 max-w-[56ch] text-body text-graphite">
+      Photograph both sides and Sema compares your coin with every type that has museum photographs, then shows you the closest.
+    </p>
+  </div>
+
+  <div class="grid gap-10 md:grid-cols-[360px_minmax(0,1fr)]">
+    <div class="flex flex-col justify-center pt-7 md:border-r md:border-hairline md:pr-10">
+      <div class="grid grid-cols-2 items-start gap-7">
+        <div class="relative">
+          <span class="sr-only">Your photo</span>
+          <svg class="arc" viewBox="-16 -16 132 132" aria-hidden="true">
+            <path id="home-identify-arc-photo" d="M -4 50 A 54 54 0 0 1 104 50" fill="none"></path>
+            <text><textPath href="#home-identify-arc-photo" startOffset="50%" text-anchor="middle">Your photo</textPath></text>
+          </svg>
+          <span class="slot" aria-hidden="true"></span>
+          <span class="coin query" style={tile(data.query)} role="img" aria-label="A photograph of a silver coin of Tiberius"></span>
+        </div>
+        <div class="flex flex-col gap-4">
+          <div class="relative">
+            <svg class="arc" viewBox="-16 -16 132 132" aria-hidden="true">
+              <path id="home-identify-arc-type" d="M -4 50 A 54 54 0 0 1 104 50" fill="none"></path>
+              <text><textPath href="#home-identify-arc-type" startOffset="50%" text-anchor="middle">Closest type</textPath></text>
+            </svg>
+            <span class="slot dashed" aria-hidden="true"></span>
+            <span class="coin late" style={tile(data.match.tile)} role="img" aria-label={`A museum coin of ${data.match.title}`}></span>
+          </div>
+          <span class="late flex flex-col gap-0.5">
+            <a href={data.match.href} class="font-serif text-subtitle leading-[1.15] underline-offset-4 hover:underline">{data.match.title}</a>
+            <span class="text-ui text-stone">{data.match.detail}</span>
+          </span>
+        </div>
+      </div>
+      <a href="/identify" class={buttonVariants({ variant: "outline", className: "mt-9 w-full font-normal" })}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>
+        Identify your coin
+      </a>
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-2">
+      <a
+        href="/identify"
+        tabindex="-1"
+        aria-hidden="true"
+        class="field block pt-4.5 pb-5"
+        style={`grid-template-columns: repeat(${data.field.columns}, minmax(0, 1fr))`}
+      >
+        {data.tiles.map((t) => (
+          <span class:list={["field-tile", t.stage]}>
+            {t.stage === "match" && <span class="finder"></span>}
+            <span class="coin" style={tile(t.tile)}></span>
+            {t.score != null && <span class="bar" style={`background: linear-gradient(90deg, var(--color-ink) ${bar(t.score)}, var(--color-hairline) ${bar(t.score)})`}></span>}
+          </span>
+        ))}
+      </a>
+      <p class="m-0 text-credit text-stone">
+        Illustration. Photographs: {data.credits.join(" and ")}, CC0.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  /* Start the loop the first time the section is mostly in view. */
+  for (const section of document.querySelectorAll<HTMLElement>("[data-home-identify]")) {
+    section.classList.add("armed")
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return
+        section.classList.add("play")
+        seen.disconnect()
+      },
+      { threshold: 0.5 }
+    )
+    seen.observe(section)
+  }
+</script>
+
+<style>
+  .field {
+    display: grid;
+    gap: 10px;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .field-tile {
+    position: relative;
+    display: block;
+  }
+  .coin {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  .bar {
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    bottom: -8px;
+    height: 2px;
+  }
+  .finder {
+    position: absolute;
+    inset: -14px;
+    pointer-events: none;
+    --c: var(--color-ink);
+    background:
+      linear-gradient(var(--c), var(--c)) top left / 16px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) top left / 1.5px 16px no-repeat,
+      linear-gradient(var(--c), var(--c)) top right / 16px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) top right / 1.5px 16px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom left / 16px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom left / 1.5px 16px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom right / 16px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom right / 1.5px 16px no-repeat;
+  }
+  .slot {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .slot.dashed {
+    opacity: 1;
+    border: 1.5px dashed var(--color-field);
+  }
+  .arc {
+    position: absolute;
+    inset: -16%;
+    width: 132%;
+    height: 132%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .arc text {
+    font-size: 7.4px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    fill: var(--color-stone);
+  }
+
+  /* The last frame is the resting state; the animation plays from the first frame to it. */
+  .far,
+  .near {
+    opacity: 0.08;
+  }
+  .close {
+    opacity: 0.4;
+  }
+
+  /* Armed by the script: hold the first frame until the section is seen. */
+  :global(.armed) .far,
+  :global(.armed) .near,
+  :global(.armed) .close,
+  :global(.armed) .match {
+    opacity: 0.3;
+  }
+  :global(.armed) .query,
+  :global(.armed) .late,
+  :global(.armed) .finder,
+  :global(.armed) .bar {
+    opacity: 0;
+  }
+  :global(.armed) .slot:not(.dashed) {
+    opacity: 1;
+    border: 1.5px dashed var(--color-field);
+  }
+
+  :global(.play) .far { animation: far 14s ease-in-out infinite both; }
+  :global(.play) .near { animation: near 14s ease-in-out infinite both; }
+  :global(.play) .close { animation: close 14s ease-in-out infinite both; }
+  :global(.play) .match { animation: match 14s ease-in-out infinite both; }
+  :global(.play) .bar { animation: bar 14s ease-in-out infinite both; }
+  :global(.play) .finder { animation: finder 14s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both; }
+  :global(.play) .query { animation: query 14s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both; }
+  :global(.play) .slot:not(.dashed) { animation: slot 14s linear infinite both; }
+  :global(.play) .late { animation: late 14s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both; }
+
+  /* About seven seconds of search, the answer held for five, then back to the start. */
+  @keyframes query { 0%, 3% { opacity: 0; transform: translateY(-8px) scale(0.94); } 7%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: translateY(-8px) scale(0.94); } }
+  @keyframes slot { 0%, 4% { opacity: 1; } 7%, 92% { opacity: 0; } 98%, 100% { opacity: 1; } }
+  @keyframes far { 0%, 6% { opacity: 0.3; } 10%, 15% { opacity: 1; } 20%, 88% { opacity: 0.08; } 96%, 100% { opacity: 0.3; } }
+  @keyframes near { 0%, 6% { opacity: 0.3; } 10%, 23% { opacity: 1; } 28%, 88% { opacity: 0.08; } 96%, 100% { opacity: 0.3; } }
+  @keyframes close { 0%, 6% { opacity: 0.3; } 10%, 33% { opacity: 1; } 37%, 88% { opacity: 0.4; } 96%, 100% { opacity: 0.3; } }
+  @keyframes match { 0%, 6% { opacity: 0.3; } 10%, 88% { opacity: 1; } 96%, 100% { opacity: 0.3; } }
+  @keyframes bar { 0%, 27% { opacity: 0; } 31%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
+  @keyframes finder { 0%, 35% { opacity: 0; transform: scale(1.6); } 39%, 88% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+  @keyframes late { 0%, 40% { opacity: 0; transform: translateY(6px); } 44%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(6px); } }
+</style>
