@@ -4,9 +4,10 @@
  * hover) and the search button, which opens the ⌘K palette.
  * The inner box is positioned so the menu's panel hangs from it, centred in the page.
  *
- * One row at every width. From md up: wordmark, nav, search. Phones: wordmark, then a search icon
- * and a menu button that opens the nav in a sheet. About and Sources live in the footer (and the
- * phone menu).
+ * One row at every width. From lg up: wordmark, nav, then one hairline field split in two:
+ * Search (opens ⌘K) and Identify a coin. Below lg the two halves are icons, and phones add a menu
+ * button that opens the nav in a sheet. About and Sources live in the footer (and the phone menu).
+ * Identify has no current-page state: like search it is a tool, not a section.
  */
 import { Wordmark } from "@/components/site-chrome"
 import { MainNav, MobileNav, type MainNavCurrent } from "@/components/main-nav"
@@ -21,7 +22,16 @@ const { current } = Astro.props
   <div class="relative mx-auto flex max-w-page items-center gap-x-1 px-[clamp(20px,4vw,56px)] py-2.5 md:gap-x-7 md:py-4 lg:gap-x-11">
     <Wordmark />
     <MainNav client:load current={current} className="hidden md:flex" />
-    <SearchCommand client:idle className="mr-0 ml-auto md:-mr-2.5 lg:mr-0 lg:min-w-[180px] lg:flex-[0_1_220px]" />
+    <div class="ml-auto flex min-w-0 items-center md:-mr-2.5 lg:mr-0 lg:h-9 lg:flex-[0_1_380px] lg:border lg:border-input lg:bg-white">
+      <SearchCommand client:idle className="lg:flex-1" />
+      <a
+        href="/identify"
+        class="flex size-10 shrink-0 items-center justify-center whitespace-nowrap text-ink transition-colors hover:text-stone lg:h-auto lg:w-auto lg:gap-2 lg:self-stretch lg:border-l lg:border-input lg:pr-3.5 lg:pl-3 lg:text-ui lg:hover:bg-wash lg:hover:text-ink"
+      >
+        <svg class="size-[19px] lg:size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>
+        <span class="sr-only lg:not-sr-only">Identify a coin</span>
+      </a>
+    </div>
     <MobileNav client:load current={current} className="-mr-2.5 md:hidden" />
   </div>
 </header>

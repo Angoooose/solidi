@@ -114,10 +114,10 @@ export function MainNav({ current, className }: { current?: MainNavCurrent; clas
 
 /*
  * Phones: a menu button that opens a sheet from the right with every section, the current one in
- * ink, then About and Sources. Each link is a full page load, so the sheet needs no closing logic.
+ * ink, then Identify a coin, then About and Sources. Each link is a full page load, so the sheet needs no closing logic.
  */
 export function MobileNav({ current, className }: { current?: MainNavCurrent; className?: string }) {
-  const primary = [["Collections", "/collections"], ...LINKS] as const
+  const primary = [["Collections", "/collections"], ...LINKS, ["Identify a coin", "/identify"]] as const
   return (
     <Sheet>
       <SheetTrigger

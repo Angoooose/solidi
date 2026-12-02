@@ -275,15 +275,15 @@ export function SearchCommand({ className }: { className?: string }) {
 
   return (
     <>
-      {/* Below lg an icon; from lg it looks like a search field. */}
+      {/* Below lg an icon; from lg the search half of the header's field (its box is SiteHeader's). */}
       <button
         type="button"
         aria-haspopup="dialog"
         aria-label="Search"
         onClick={() => setOpen(true)}
         className={cn(
-          "-mr-2.5 flex size-10 min-w-0 shrink-0 items-center justify-center text-left text-ui text-stone transition-colors hover:text-ink",
-          "lg:mr-0 lg:h-9 lg:w-auto lg:shrink lg:justify-start lg:gap-2.5 lg:border lg:border-input lg:bg-white lg:pr-2 lg:pl-3 lg:hover:bg-wash",
+          "flex size-10 min-w-0 shrink-0 items-center justify-center text-left text-ui text-stone transition-colors hover:text-ink",
+          "lg:h-auto lg:w-auto lg:shrink lg:justify-start lg:gap-2.5 lg:self-stretch lg:pr-2 lg:pl-3 lg:hover:bg-wash",
           className
         )}
       >
