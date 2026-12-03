@@ -76,7 +76,7 @@ const TIPS: { icon: React.ReactNode; title: string; text: string }[] = [
       </TipIcon>
     ),
     title: "Daylight",
-    text: "Or a white lamp. Yellow light turns silver gold and hides detail.",
+    text: "Or a white lamp. Yellow light makes silver look gold.",
   },
   {
     icon: (
@@ -86,7 +86,7 @@ const TIPS: { icon: React.ReactNode; title: string; text: string }[] = [
       </TipIcon>
     ),
     title: "Straight down",
-    text: "Coin flat, camera above it. It can be small in the frame.",
+    text: "Lay the coin flat and hold the camera directly above it.",
   },
   {
     icon: (
@@ -96,7 +96,7 @@ const TIPS: { icon: React.ReactNode; title: string; text: string }[] = [
       </TipIcon>
     ),
     title: "Both sides",
-    text: "A clear portrait can rescue a worn reverse.",
+    text: "Two sides match far better than one.",
   },
   {
     icon: (
@@ -105,8 +105,8 @@ const TIPS: { icon: React.ReactNode; title: string; text: string }[] = [
         <rect x="5" y="5" width="30" height="30" rx="2" strokeDasharray="3 4" />
       </TipIcon>
     ),
-    title: "One coin per photo",
-    text: "Others in a tray are fine if they’re out of shot.",
+    title: "One coin",
+    text: "Keep any other coins out of the frame.",
   },
 ]
 
@@ -366,10 +366,11 @@ function Upload({
       </div>
       <section className="flex flex-col gap-5">
         {/* The site's section heading: serif on the left, a quiet way on to the right. */}
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        {/* No wrap: on a narrow phone the heading takes two lines and the link stays beside it, never under it like a subtitle. */}
+        <div className="flex items-baseline justify-between gap-x-6">
           <h2 className="m-0 font-serif text-title font-normal">What makes a good photo</h2>
           <a href="/models" className={buttonVariants({ variant: "muted" })}>
-            How Identify works
+            How it works
           </a>
         </div>
         <div className="grid grid-cols-2 border-t border-ink lg:grid-cols-4">
@@ -399,9 +400,9 @@ function Upload({
 // ---------------------------------------------------------------------------------- results
 
 /*
- * The results: the ten closest types as a strip, and beneath it your coin beside the one chosen
- * from the strip (the best match to begin with), at the same size, with its catalogue entry and a
- * way to its page. States: weak (best score under NOT_SURE), one side only, opened from a link on
+ * The results: your coin beside the match chosen (the best to begin with), at the same size, with
+ * its catalogue entry and a way to its page. On wide screens the ten closest are a strip above
+ * them; below lg your coin and the match stack, and the ten follow as type cards (MatchList). States: weak (best score under NOT_SURE), one side only, opened from a link on
  * another device (no photos here), and no match (every suggested type has left the catalogue).
  */
 
@@ -459,13 +460,14 @@ function MatchPhotos({ t, pad }: { t: IdentifyType; pad: string }) {
   )
 }
 
+/* Wide screens: the ten as a strip above the comparison. Narrower ones have MatchList below it instead. */
 function Strip({ ranked, pick, onPick, total }: { ranked: Ranked[]; pick: number; onPick: (i: number) => void; total: number | null }) {
   return (
-    <section className="flex flex-col gap-3.5">
+    <section className="flex flex-col gap-3.5 max-lg:hidden">
       <h2 className="m-0 text-body font-medium">
         The {word(ranked.length)} closest{total ? ` of ${total.toLocaleString("en")} types` : ""}
       </h2>
-      <div className="grid gap-3 border-b border-hairline max-md:auto-cols-[112px] max-md:grid-flow-col max-md:overflow-x-auto md:grid-cols-10">
+      <div className="grid grid-cols-10 gap-3 border-b border-hairline">
         {ranked.map((r, i) => (
           <button
             key={r.type.id}
@@ -499,6 +501,52 @@ function Strip({ ranked, pick, onPick, total }: { ranked: Ranked[]; pick: number
           </button>
         ))}
       </div>
+    </section>
+  )
+}
+
+/*
+ * Phones and tablets: the ten closest below the comparison, as the site's type cards
+ * (TypeCard, components/coin.tsx), four at first. Picking one shows it in the comparison above.
+ */
+const FIRST = 4
+
+function MatchList({ ranked, pick, total, onPick }: { ranked: Ranked[]; pick: number; total: number | null; onPick: (i: number) => void }) {
+  const [all, setAll] = React.useState(false)
+  const shown = all ? ranked : ranked.slice(0, FIRST)
+  return (
+    <section className="flex flex-col gap-5 lg:hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 className="m-0 font-serif text-title font-normal">The {word(ranked.length)} closest</h2>
+        {total ? <span className="num text-ui text-stone">of {total.toLocaleString("en")} types</span> : null}
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 sm:gap-x-6">
+        {shown.map((r, i) => (
+          <button
+            key={r.type.id}
+            type="button"
+            aria-current={i === pick || undefined}
+            aria-label={`Show ${r.type.reference}`}
+            onClick={() => onPick(i)}
+            className="group flex min-w-0 cursor-pointer flex-col gap-1 text-left"
+          >
+            <span className="mb-2 block">
+              <MatchPhotos t={r.type} pad="p-2" />
+            </span>
+            <span className="line-clamp-2 font-serif text-reading leading-snug underline-offset-4 group-hover:underline">{shortRef(r.type)}</span>
+            <span className="num text-ui text-stone">{[r.rank, r.type.denomination?.name, r.type.years].filter(Boolean).join(" · ")}</span>
+            {i === pick && <span className="text-ui text-ink">Shown above</span>}
+          </button>
+        ))}
+      </div>
+      {!all && ranked.length > FIRST && (
+        <button type="button" className={buttonVariants({ variant: "outline", className: "self-center" })} onClick={() => setAll(true)}>
+          Show all {word(ranked.length)}
+          <span className="num font-normal text-stone">
+            {FIRST} of {ranked.length}
+          </span>
+        </button>
+      )}
     </section>
   )
 }
@@ -540,7 +588,7 @@ function YourCoin({
       <div className={columnHead}>
         <span className="text-body font-medium">Your coin</span>
         {crops.length > 0 && (
-          <button type="button" className={buttonVariants({ variant: "outline", size: "sm", className: "h-10" })} onClick={onChange}>
+          <button type="button" className={buttonVariants({ variant: "outline", size: "sm", className: "h-11" })} onClick={onChange}>
             <CameraIcon strokeWidth={1.6} />
             Change photos
           </button>
@@ -577,7 +625,11 @@ function Match({ r, count, pick, weak, onPick }: { r: Ranked; count: number; pic
     { name: "Reverse", legend: t.revLegend, description: t.revDescription },
   ].filter((s) => s.legend || s.description)
   const arrow =
-    "flex size-10 items-center justify-center border border-field bg-white text-ink transition-colors hover:border-ink disabled:border-hairline disabled:text-field"
+    "flex size-11 items-center justify-center border border-field bg-white text-ink transition-colors hover:border-ink disabled:border-hairline disabled:text-field"
+  // A sideways swipe across the photos steps through the matches; a tap still opens the type.
+  const swipeFrom = React.useRef<number | null>(null)
+  const swiped = React.useRef(false)
+  const meta = [t.denomination?.name, t.years, t.mint].filter(Boolean).join(" · ")
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className={columnHead}>
@@ -596,17 +648,46 @@ function Match({ r, count, pick, weak, onPick }: { r: Ranked; count: number; pic
           </span>
         </span>
       </div>
-      <a href={typePath(t.id)} aria-label={`Open ${t.reference}`}>
+      <a
+        href={typePath(t.id)}
+        aria-label={`Open ${t.reference}`}
+        className="touch-pan-y"
+        onDragStart={(e) => e.preventDefault()}
+        onPointerDown={(e) => {
+          swipeFrom.current = e.clientX
+          swiped.current = false
+        }}
+        onPointerUp={(e) => {
+          if (swipeFrom.current === null) return
+          const d = e.clientX - swipeFrom.current
+          swipeFrom.current = null
+          if (Math.abs(d) < 40) return
+          swiped.current = true
+          const next = pick + (d < 0 ? 1 : -1)
+          if (next >= 0 && next < count) onPick(next)
+        }}
+        onClick={(e) => {
+          if (swiped.current) e.preventDefault()
+          swiped.current = false
+        }}
+      >
         <MatchPhotos t={t} pad="p-4 md:p-6" />
       </a>
-      <div className="flex flex-col gap-3.5 pt-2">
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 font-serif text-heading font-normal md:text-[36px] md:leading-[1.05]">
-            <a href={typePath(t.id)} className="underline-offset-[6px] hover:underline">
-              {t.reference}
-            </a>
-          </h2>
-          <span className="text-body text-stone">{[t.denomination?.name, t.years, t.mint].filter(Boolean).join(" · ")}</span>
+      <div className="flex flex-col gap-3.5 pt-1 lg:pt-2">
+        {/* Below lg the type's name and Open sit together, so both are on the first screen. */}
+        <div className="flex items-center gap-3.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 lg:gap-1">
+            <h2 className="m-0 font-serif text-reading leading-snug font-normal lg:text-[36px] lg:leading-[1.05]">
+              <a href={typePath(t.id)} className="underline-offset-[6px] hover:underline">
+                {t.reference}
+              </a>
+            </h2>
+            <span className="text-ui text-stone lg:text-body">{meta}</span>
+          </div>
+          <a href={typePath(t.id)} aria-label={`Open ${t.reference}`} className={buttonVariants({ className: "lg:hidden" })}>
+            Open
+            <ArrowRightIcon strokeWidth={1.6} />
+          </a>
         </div>
         {sides.length > 0 && (
           <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
@@ -619,7 +700,7 @@ function Match({ r, count, pick, weak, onPick }: { r: Ranked; count: number; pic
             ))}
           </div>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 bg-wash py-3.5 pr-3.5 pl-5">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 bg-wash py-3.5 pr-3.5 pl-5 max-lg:hidden">
           <span className="flex flex-col gap-0.5">
             <span className="text-body font-medium">Is this your coin?</span>
             <span className="text-ui text-graphite">Its page has more photos and the full catalogue entry.</span>
@@ -687,14 +768,21 @@ function ResultsView({
         ? `Matched on the ${side} alone. Many types share ${side === "obverse" ? "a portrait" : "a reverse design"}, so add the ${side === "obverse" ? "reverse" : "obverse"} to tell them apart.`
         : null
 
+  // From the list below the comparison: show that match, and go back up to it.
+  const compare = React.useRef<HTMLDivElement>(null)
+  const pickFromList = (i: number) => {
+    setPick(i)
+    compare.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 lg:gap-8">
       <div className="flex flex-col gap-3.5">
         <h1 className="m-0 font-serif text-display font-normal text-balance">{title}</h1>
         {lead && <p className="m-0 max-w-[64ch] text-subtitle text-graphite text-pretty">{lead}</p>}
       </div>
       {ranked.length > 0 && <Strip ranked={ranked} pick={pick} onPick={setPick} total={total} />}
-      <div className="grid items-start gap-x-10 gap-y-7 lg:grid-cols-2">
+      <div ref={compare} className="grid items-start gap-x-10 gap-y-5 lg:grid-cols-2 lg:gap-y-7">
         <YourCoin crops={crops} side={side} onChange={onChange} onAddSide={onAddSide} />
         {ranked.length > 0 ? (
           <Match r={ranked[pick]} count={ranked.length} pick={pick} weak={weak} onPick={setPick} />
@@ -717,6 +805,7 @@ function ResultsView({
           </div>
         )}
       </div>
+      {ranked.length > 1 && <MatchList ranked={ranked} pick={pick} total={total} onPick={pickFromList} />}
       {/* The model's credit, which its licence asks for, and the way to how well it does. */}
       <p className="m-0 border-t border-hairline pt-4 text-ui text-stone">
         Matched by Sema {SEMA_RELEASE} ·{" "}
