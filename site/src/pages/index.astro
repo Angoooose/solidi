@@ -2,7 +2,7 @@
 /*
  * Home: what Solidi is and a search box (SearchBox: it opens the ⌘K palette), four doors
  * into the indexes (people, mints, denominations, subjects), Identify a coin, the collection tree, and the
- * museums whose photographs we show. lib/home.ts reads it all from the summary tables.
+ * museums whose photographs we show (the twelve with most, and a link to them all). lib/home.ts reads it all from the summary tables.
  */
 import { env } from "cloudflare:workers"
 import Base from "@/layouts/Base.astro"
@@ -16,7 +16,7 @@ import { getHome } from "@/lib/home"
 import { getHomeIdentify } from "@/lib/homeIdentify"
 import { secure } from "@/lib/format"
 import { PhotoCredit } from "@/components/credits"
-import { getPhotoCredits, photoIds } from "@/lib/credits"
+import { IMAGE_CREDITS_URL, getPhotoCredits, photoIds } from "@/lib/credits"
 
 const [home, identify] = await Promise.all([getHome(env.DB), getHomeIdentify(env.DB)])
 const credits = await getPhotoCredits(
@@ -113,8 +113,11 @@ const span = NUMBERS[centuries] ? ` over ${NUMBERS[centuries]} centuries` : ""
       <div class="flex flex-[1_1_300px] flex-col gap-3">
         <h2 class="m-0 font-serif text-heading font-normal">Photographs from {fmt(home.holders.total)} collections</h2>
         <p class="m-0 max-w-[40ch] text-body text-graphite">With thanks to the museums and universities that photograph their coins and share them openly.</p>
+        <div class="mt-3">
+          <ArrowLink href={IMAGE_CREDITS_URL}>All {fmt(home.holders.total)} collections</ArrowLink>
+        </div>
       </div>
-      <div class="grid min-w-0 flex-[2_1_600px] grid-flow-col grid-rows-2 gap-x-12 border-t border-ink pt-1.5 max-sm:grid-flow-row max-sm:grid-rows-none">
+      <div class="grid min-w-0 flex-[2_1_600px] grid-flow-col auto-cols-[minmax(0,1fr)] grid-rows-6 gap-x-12 border-t border-ink pt-1.5 max-sm:grid-flow-row max-sm:grid-rows-none">
         {home.holders.top.map((h) => <IndexLine href={h.homepage && secure(h.homepage)} external name={h.name} n={h.n} />)}
       </div>
     </section>

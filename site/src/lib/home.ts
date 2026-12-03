@@ -66,7 +66,7 @@ export async function getHome(db: D1Database): Promise<Home> {
                 JOIN subject_stat s ON s.subject_id = t.id LEFT JOIN image i ON i.id = s.image_id
                 ORDER BY s.types DESC, t.name`),
     db.prepare(`SELECT h.institution_id AS id, i.name, h.photographed AS n, i.homepage FROM holder_stat h JOIN institution i ON i.id = h.institution_id
-                ORDER BY n DESC, i.name LIMIT 4`),
+                ORDER BY n DESC, i.name LIMIT 12`),
   ])
 
   const c = counts.results[0] as { people: number; mints: number; denominations: number; subjects: number; holders: number }
