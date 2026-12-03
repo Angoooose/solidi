@@ -68,10 +68,17 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  inner,
+  end,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  /** Inside the field, after the text: e.g. a clear button. */
+  inner?: React.ReactNode
+  /** Beside the field, on the same row: e.g. a Cancel button. */
+  end?: React.ReactNode
+}) {
   return (
-    <div data-slot="command-input-wrapper" className="border-b border-hairline">
+    <div data-slot="command-input-wrapper" className="flex shrink-0 items-center border-b border-hairline">
       <InputGroup className="h-[52px] border-0 bg-transparent has-[[data-slot=input-group-control]:focus-visible]:border-0 *:data-[slot=input-group-addon]:pl-4">
         <CommandPrimitive.Input
           data-slot="command-input"
@@ -84,7 +91,9 @@ function CommandInput({
         <InputGroupAddon>
           <SearchIcon className="size-4 shrink-0 text-ink" strokeWidth={1.6} />
         </InputGroupAddon>
+        {inner}
       </InputGroup>
+      {end}
     </div>
   )
 }

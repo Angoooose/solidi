@@ -11,9 +11,10 @@
 import * as React from "react"
 import { navigate } from "astro:transitions/client"
 import { defaultFilter } from "cmdk"
-import { SearchIcon } from "lucide-react"
+import { SearchIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { InputGroupAddon } from "@/components/ui/input-group"
 import { Kbd } from "@/components/ui/kbd"
 import type { SearchIndex, SearchItem, TypeHit } from "@/lib/search"
 import { asksForNumber, nameScore, nameWords } from "@/lib/searchQuery"
@@ -30,6 +31,75 @@ const PAGES: SearchItem[] = [
 
 const LIMITS = { types: 8, people: 5, mints: 4, denominations: 4, subjects: 4, collections: 3, pages: 4 }
 const DEBOUNCE_MS = 150
+
+/* ---- phones ---- */
+
+/* Below md the palette is a full-screen sheet; keep in step with the max-md: classes below. */
+const PHONE = "(max-width: 767.98px)"
+
+function usePhone(): boolean {
+  const [phone, setPhone] = React.useState(false)
+  React.useEffect(() => {
+    const mq = window.matchMedia(PHONE)
+    const update = () => setPhone(mq.matches)
+    update()
+    mq.addEventListener("change", update)
+    return () => mq.removeEventListener("change", update)
+  }, [])
+  return phone
+}
+
+/*
+ * The part of the screen the on-screen keyboard leaves, as --search-top and --search-h for the sheet.
+ * iOS shrinks neither vh nor dvh for the keyboard, so a sheet sized by them runs on under it;
+ * visualViewport is the part you can see.
+ */
+function useVisibleViewport(active: boolean) {
+  React.useEffect(() => {
+    const vv = window.visualViewport
+    if (!active || !vv) return
+    const root = document.documentElement
+    const update = () => {
+      root.style.setProperty("--search-top", `${vv.offsetTop}px`)
+      root.style.setProperty("--search-h", `${vv.height}px`)
+    }
+    update()
+    vv.addEventListener("resize", update)
+    vv.addEventListener("scroll", update)
+    return () => {
+      vv.removeEventListener("resize", update)
+      vv.removeEventListener("scroll", update)
+      root.style.removeProperty("--search-top")
+      root.style.removeProperty("--search-h")
+    }
+  }, [active])
+}
+
+/* ---- recent searches: kept in this browser, shown on phones in place of "Go to" ---- */
+
+type Kind = keyof typeof LIMITS
+type Recent = SearchItem & { kind: Kind }
+const RECENT_KEY = "solidi:recent-searches"
+const RECENT_MAX = 5
+
+function readRecents(): Recent[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]")
+    if (!Array.isArray(list)) return []
+    return list.filter((r): r is Recent => typeof r?.href === "string" && typeof r?.name === "string").slice(0, RECENT_MAX)
+  } catch {
+    return []
+  }
+}
+
+function writeRecents(list: Recent[]) {
+  try {
+    if (list.length) localStorage.setItem(RECENT_KEY, JSON.stringify(list))
+    else localStorage.removeItem(RECENT_KEY)
+  } catch {
+    /* storage blocked: recents just aren't kept */
+  }
+}
 
 /* ---- data ---- */
 
@@ -200,7 +270,30 @@ function Lines({ name, meta, serif }: { name: string; meta: string; serif?: bool
   )
 }
 
+/* A result row's picture and two lines, for each kind. Types are catalogue references, set in sans. */
+function Result({ kind, item }: { kind: Kind; item: SearchItem }) {
+  return (
+    <>
+      {kind === "mints" ? <MintMap at={item.at} /> : kind === "collections" ? <CoinGrid srcs={item.thumbs} /> : <Thumb src={item.thumb} />}
+      <Lines name={item.name} meta={item.meta} serif={kind !== "types"} />
+    </>
+  )
+}
+
 const ROW = "h-[60px] gap-3.5 py-0"
+/* A text-only row ("Go to"): a finger's height on phones. */
+const PAGE_ROW = "h-12 py-0 md:h-10"
+/* With nothing typed, touch screens show no highlighted row: there it reads as a stray hover. */
+const IDLE = "pointer-coarse:data-selected:bg-transparent!"
+
+/*
+ * The dialog's box. From md: a card hanging from the top of the screen. Below md: a full-screen sheet
+ * sized to the part of the screen the keyboard leaves (useVisibleViewport), search field at the top.
+ */
+const DIALOG = cn(
+  "top-[12vh] md:max-w-[640px]",
+  "max-md:top-(--search-top,0px) max-md:left-0 max-md:flex max-md:h-(--search-h,100dvh) max-md:w-full max-md:max-w-none! max-md:translate-x-0 max-md:flex-col max-md:rounded-none max-md:ring-0 max-md:data-open:zoom-in-100 max-md:data-closed:zoom-out-100"
+)
 
 function Skeleton() {
   return (
@@ -224,8 +317,17 @@ export function SearchCommand({ className }: { className?: string }) {
   const [open, setOpen] = React.useState(false)
   const [q, setQ] = React.useState("")
   const [shortcut, setShortcut] = React.useState("⌘K")
+  const [recents, setRecents] = React.useState<Recent[]>([])
   const index = useSearchIndex(open)
   const { types, loading } = useTypes(q)
+  const phone = usePhone()
+  useVisibleViewport(open && phone)
+  const input = React.useRef<HTMLInputElement>(null)
+  const touchY = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    if (open) setRecents(readRecents())
+  }, [open])
 
   React.useEffect(() => {
     if (!isMac()) setShortcut("Ctrl K")
@@ -250,10 +352,27 @@ export function SearchCommand({ className }: { className?: string }) {
     }
   }, [])
 
-  const go = (href: string) => {
+  /* Go to a result; a picked person, mint, type etc. (not a "Go to" page) joins the recent searches. */
+  const go = (href: string, recent?: Recent) => {
+    if (recent) {
+      const { kind, name, meta, n, thumb, thumbs, at } = recent
+      writeRecents([{ kind, name, meta, href, n, thumb, thumbs, at }, ...readRecents().filter((r) => r.href !== href)].slice(0, RECENT_MAX))
+    }
     setOpen(false)
     setQ("")
     navigate(href)
+  }
+
+  const clearRecents = () => {
+    writeRecents([])
+    setRecents([])
+  }
+
+  /* On a phone, starting to scroll the results puts the keyboard away so all of them can be seen. */
+  const onListTouchMove = (e: React.TouchEvent) => {
+    const y = e.touches[0]?.clientY
+    if (touchY.current === null || y === undefined || Math.abs(y - touchY.current) < 8) return
+    if (document.activeElement === input.current) input.current?.blur()
   }
 
   const query = q.trim()
@@ -263,12 +382,14 @@ export function SearchCommand({ className }: { className?: string }) {
 
   const typeGroup = (types.length > 0 || loading) && (
     <CommandGroup heading="Types">
-      {types.map((t) => (
-        <CommandItem key={t.href} value={t.href} onSelect={() => go(t.href)} className={ROW}>
-          <Thumb src={t.thumb} />
-          <Lines name={t.reference} meta={t.meta} />
-        </CommandItem>
-      ))}
+      {types.map((t) => {
+        const item: SearchItem = { name: t.reference, meta: t.meta, href: t.href, n: 0, thumb: t.thumb }
+        return (
+          <CommandItem key={t.href} value={t.href} onSelect={() => go(t.href, { ...item, kind: "types" })} className={ROW}>
+            <Result kind="types" item={item} />
+          </CommandItem>
+        )
+      })}
       {loading && !types.length && [0, 1, 2].map((i) => <Skeleton key={i} />)}
     </CommandGroup>
   )
@@ -300,27 +421,83 @@ export function SearchCommand({ className }: { className?: string }) {
         }}
         title="Search"
         description="Search people, mints, denominations, subjects, collections and catalogue numbers"
-        className="top-[12vh] sm:max-w-[640px]"
+        className={DIALOG}
         commandProps={{ shouldFilter: false, loop: true }}
       >
         <LandFilter />
-        <CommandInput value={q} onValueChange={setQ} placeholder="Search…" />
-        <CommandList className="max-h-[min(560px,70vh)] p-2">
+        <CommandInput
+          ref={input}
+          value={q}
+          onValueChange={setQ}
+          placeholder="Search…"
+          // cmdk already turns off autocorrect and spellcheck; phones would still capitalise "ric".
+          enterKeyHint="search"
+          autoCapitalize="none"
+          inner={
+            q && (
+              <InputGroupAddon align="inline-end">
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  // Keep focus (and a phone's keyboard) in the field.
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setQ("")
+                    input.current?.focus()
+                  }}
+                  className="-mr-1 flex size-9 items-center justify-center text-stone transition-colors hover:text-ink"
+                >
+                  <XIcon className="size-4" strokeWidth={1.6} />
+                </button>
+              </InputGroupAddon>
+            )
+          }
+          end={
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                setQ("")
+              }}
+              className="h-[52px] shrink-0 border-l border-hairline px-4 text-ui text-ink md:hidden"
+            >
+              Close
+            </button>
+          }
+        />
+        <CommandList
+          className="max-h-[min(560px,70vh)] overscroll-contain p-2 max-md:max-h-none max-md:min-h-0 max-md:flex-1"
+          onTouchStart={(e) => (touchY.current = e.touches[0]?.clientY ?? null)}
+          onTouchMove={onListTouchMove}
+          onTouchEnd={() => (touchY.current = null)}
+        >
           {!query && (
             <>
-              <CommandGroup heading="Go to">
-                {PAGES.slice(0, 5).map((p) => (
-                  <CommandItem key={p.href} value={p.href} onSelect={() => go(p.href)} className="h-10 py-0">
-                    {p.name}
+              {phone && recents.length > 0 ? (
+                <CommandGroup heading="Recent">
+                  {recents.map((r) => (
+                    <CommandItem key={r.href} value={`recent:${r.href}`} onSelect={() => go(r.href, r)} className={cn(ROW, IDLE)}>
+                      <Result kind={r.kind} item={r} />
+                    </CommandItem>
+                  ))}
+                  <CommandItem value="recent:clear" onSelect={clearRecents} className={cn(PAGE_ROW, IDLE, "text-stone")}>
+                    Clear recent searches
                   </CommandItem>
-                ))}
-              </CommandGroup>
+                </CommandGroup>
+              ) : (
+                <CommandGroup heading="Go to">
+                  {PAGES.slice(0, 5).map((p) => (
+                    <CommandItem key={p.href} value={p.href} onSelect={() => go(p.href)} className={cn(PAGE_ROW, IDLE)}>
+                      {p.name}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
               {index && (
                 <CommandGroup heading="Collections">
                   {index.collections.map((c) => (
-                    <CommandItem key={c.href} value={c.href} onSelect={() => go(c.href)} className={ROW}>
-                      <CoinGrid srcs={c.thumbs} />
-                      <Lines name={c.name} meta={c.meta} serif />
+                    <CommandItem key={c.href} value={c.href} onSelect={() => go(c.href, { ...c, kind: "collections" })} className={cn(ROW, IDLE)}>
+                      <Result kind="collections" item={c} />
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -331,24 +508,17 @@ export function SearchCommand({ className }: { className?: string }) {
           {numberFirst && typeGroup}
           {groups.map((g) => (
             <CommandGroup key={g.key} heading={g.heading}>
-              {g.items.map((item) => (
-                <CommandItem key={item.href} value={item.href} onSelect={() => go(item.href)} className={g.key === "pages" ? "h-10 py-0" : ROW}>
-                  {g.key === "pages" ? (
-                    item.name
-                  ) : (
-                    <>
-                      {g.key === "mints" ? (
-                        <MintMap at={item.at} />
-                      ) : g.key === "collections" ? (
-                        <CoinGrid srcs={item.thumbs} />
-                      ) : (
-                        <Thumb src={item.thumb} />
-                      )}
-                      <Lines name={item.name} meta={item.meta} serif />
-                    </>
-                  )}
-                </CommandItem>
-              ))}
+              {g.items.map((item) =>
+                g.key === "pages" ? (
+                  <CommandItem key={item.href} value={item.href} onSelect={() => go(item.href)} className={PAGE_ROW}>
+                    {item.name}
+                  </CommandItem>
+                ) : (
+                  <CommandItem key={item.href} value={item.href} onSelect={() => go(item.href, { ...item, kind: g.key })} className={ROW}>
+                    <Result kind={g.key} item={item} />
+                  </CommandItem>
+                )
+              )}
             </CommandGroup>
           ))}
           {!numberFirst && typeGroup}
