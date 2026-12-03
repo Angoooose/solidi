@@ -362,7 +362,7 @@ const TRANSLITERATED = new Set(["pgd", "xlc", "xcr"])
         {type.variants.length > 0 && (
           <section class="flex flex-col gap-10 border-t border-hairline pt-18 pb-22">
             <SectionHeading aside={`${type.variants.length}`}>Variants</SectionHeading>
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-6 gap-y-10">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-x-6 sm:gap-y-10">
               {type.variants.map((v) => (
                 <TypeCard href={typePath(v.id)} image={v.image} plinthLegend={v.plinthLegend} title={v.title} reference={v.reference} meta={v.meta} />
               ))}
@@ -382,7 +382,7 @@ const TRANSLITERATED = new Set(["pgd", "xlc", "xcr"])
                   <a href={`/person/${ruler.id}`} class={buttonVariants({ variant: "link" })}>All types of {ruler.name}</a>
                 ))}
             </div>
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-6 gap-y-10">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-x-6 sm:gap-y-10">
               {type.related.map((r) => (
                 <TypeCard href={typePath(r.id)} image={r.image} plinthLegend={r.plinthLegend} title={r.title} reference={r.reference} meta={r.meta} />
               ))}

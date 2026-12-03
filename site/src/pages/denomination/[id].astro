@@ -222,7 +222,7 @@ const metal = d && [d.material, d.also && `also ${d.also.toLowerCase()}`].filter
             <CoinageFilters client:idle filters={filters} photo={{ on: query.photo != null, ...d.photographed }} sort={query.sort} />
           </div>
           {d.grid.length ? (
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-6 gap-y-10">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-6 sm:gap-y-10">
               {d.grid.map((t) => (
                 <TypeCard href={typePath(t.id)} image={t.image} plinthLegend={t.plinthLegend} title={t.title} reference={t.reference} meta={t.meta} />
               ))}

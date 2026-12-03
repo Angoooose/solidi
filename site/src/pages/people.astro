@@ -67,7 +67,7 @@ const COLS = "md:grid-cols-[minmax(0,300px)_150px_minmax(0,1fr)_64px]"
     </div>
 
     {/* The key, over the bars' column. */}
-    <div class:list={["mt-10 grid gap-6", COLS]}>
+    <div class:list={["mt-10 hidden gap-6 md:grid", COLS]}>
       <PersonTrackKey className="md:col-start-3" />
     </div>
 
@@ -117,7 +117,8 @@ const COLS = "md:grid-cols-[minmax(0,300px)_150px_minmax(0,1fr)_64px]"
               <span class:list={["num col-span-2 text-ui md:col-span-1", office ? "text-ink" : "text-stone"]} data-tip={!office && coins ? "No dates in office known: the dates of their coins" : undefined}>
                 {office ?? coins ?? "—"}
               </span>
-              <span class="col-span-2 md:col-span-1">
+              {/* Phones: the dates alone; the bars need the axis, which they have no room for. */}
+              <span class="hidden md:col-span-1 md:block">
                 <PersonTrack office={r.office} coins={r.coins} lived={r.lived} domain={domain} tip={tip} richTip={richTip} />
               </span>
               <span class="num col-start-2 row-start-1 text-right text-ui md:col-start-auto md:row-start-auto">{fmt(r.n)}</span>

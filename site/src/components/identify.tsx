@@ -236,7 +236,17 @@ function Slot({
           <>
             <CameraIcon className="size-7 text-stone group-data-over:text-ink" strokeWidth={1.6} />
             <span className="text-body font-medium">{side}</span>
-            <span className="text-credit text-stone md:text-ui">{dragging ? "Drop it here" : "Choose or drop a photo"}</span>
+            <span className="text-credit text-stone md:text-ui">
+              {dragging ? (
+                "Drop it here"
+              ) : (
+                <>
+                  {/* Phones and tablets can't drag a file in: offer the camera instead. */}
+                  <span className="pointer-coarse:hidden">Choose or drop a photo</span>
+                  <span className="hidden pointer-coarse:inline">Take or choose a photo</span>
+                </>
+              )}
+            </span>
           </>
         )}
       </PhotoPicker>
@@ -354,7 +364,7 @@ function Upload({
                 </span>
               </div>
             ) : (
-              <span className={cn("text-ui", dragging ? "text-ink" : "text-stone")}>{caption}</span>
+              <span className={cn("text-ui", dragging ? "text-ink" : "text-stone", !photos.length && !dragging && "pointer-coarse:hidden")}>{caption}</span>
             )}
             {error && (
               <p role="alert" className="m-0 text-ui text-ink">

@@ -198,7 +198,7 @@ const columns = s ? [s.people.total, s.denominations.total, s.mints.total, s.leg
             <CoinageFilters client:idle filters={filters} photo={{ on: query.photo != null, ...s.photographed }} sort={query.sort} />
           </div>
           {s.grid.length ? (
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-6 gap-y-10">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-6 sm:gap-y-10">
               {s.grid.map((t) => (
                 <TypeCard href={typePath(t.id)} image={t.image} plinthLegend={t.plinthLegend} title={t.title} reference={t.reference} meta={t.meta} />
               ))}

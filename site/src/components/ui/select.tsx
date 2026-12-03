@@ -51,7 +51,8 @@ function SelectTrigger({
         "inline-flex w-fit items-center gap-1.5 text-ui whitespace-nowrap text-ink outline-none select-none disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-stone *:data-[slot=select-value]:line-clamp-1 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         variant === "field"
           ? "h-11 max-w-80 min-w-36 justify-between gap-2 border border-field bg-white px-3.5"
-          : "hover:[&_[data-slot=select-value]]:underline hover:[&_[data-slot=select-value]]:underline-offset-4",
+          : // On touch screens the text trigger is ~20px tall: an invisible margin makes it easier to hit.
+            "relative hover:[&_[data-slot=select-value]]:underline hover:[&_[data-slot=select-value]]:underline-offset-4 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2.5",
         className
       )}
       {...props}

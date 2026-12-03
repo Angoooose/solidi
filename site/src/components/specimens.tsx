@@ -180,8 +180,37 @@ export function SpecimenTable({ specimens }: { specimens: SpecimenRow[] }) {
         )}
       </div>
 
+      {/*
+        * Phones: a list, photos beside the collection and number, the measurements under them.
+        * Each row opens the same viewer, which shows everything else.
+        */}
+      <ul className="m-0 list-none border-t border-ink p-0 md:hidden">
+        {visible.map((row, i) => {
+          const s = row.original
+          const measures = [s.weight != null && `${s.weight} g`, s.diameter != null && `${s.diameter} mm`, s.dieAxis != null && `${s.dieAxis}h`].filter(Boolean).join(" · ")
+          return (
+            <li key={row.id} className="border-b border-hairline">
+              <button
+                type="button"
+                onClick={() => setOpen(i)}
+                className="flex w-full items-center gap-4 py-3 text-left outline-none focus-visible:bg-wash"
+              >
+                <span className="w-[120px] flex-none">
+                  <Thumbs photos={s.thumbs} size={56} />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5 text-ui">
+                  <span className="text-ink">{s.holder}</span>
+                  <span className="num truncate text-stone">{s.identifier ?? "—"}</span>
+                  {measures && <span className="num text-stone">{measures}</span>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+
       {/* Cells keep 12px side padding; the table shifts out by the same so text lines up with the heading. */}
-      <div className="-mx-3">
+      <div className="-mx-3 hidden md:block">
       <Table className="min-w-[1000px] table-fixed">
         <colgroup>
           {table.getAllLeafColumns().map((c) => (

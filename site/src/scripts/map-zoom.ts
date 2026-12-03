@@ -1,5 +1,5 @@
 /*
- * Pan and zoom for mint maps (components/mint-map.tsx): drag to pan, scroll or pinch to zoom, and
+ * Pan and zoom for mint maps (components/mint-map.tsx): drag to pan, ctrl-scroll or pinch to zoom, and
  * +/−/reset buttons. Circles and labels keep their size on screen as the map zooms, so crowded
  * coasts (the Aegean) separate instead of growing together. Loaded only on pages with a map.
  */
@@ -21,8 +21,15 @@ function setup(root: HTMLElement) {
     .scaleExtent([1, 12])
     .translateExtent([[0, 0], [w, h]])
     .extent([[0, 0], [w, h]])
-    // Scroll zooms only with a modifier or on the map's own controls, so the page still scrolls.
-    .filter((e: Event) => (e.type === "wheel" ? (e as WheelEvent).ctrlKey || (e as WheelEvent).metaKey : !(e as MouseEvent).button))
+    // Scroll zooms only with a modifier, and touch only with two fingers, so a wheel or a one-finger
+    // swipe over the map still scrolls the page.
+    .filter((e: Event) =>
+      e.type === "wheel"
+        ? (e as WheelEvent).ctrlKey || (e as WheelEvent).metaKey
+        : e.type.startsWith("touch")
+          ? (e as TouchEvent).touches.length > 1
+          : !(e as MouseEvent).button,
+    )
     .on("zoom", ({ transform }) => {
       layer.setAttribute("transform", transform.toString())
       const k = transform.k

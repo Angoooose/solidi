@@ -103,7 +103,7 @@ export function MintMap({
 
   return (
     <div className="mint-map relative bg-plinth">
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label} className="block touch-none select-none">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label} className="block touch-pan-x touch-pan-y select-none">
         <g data-zoom>
           <image href={`/maps/${basemap}.svg`} width={W} height={H} />
           {/* Biggest first, so small mints sit on top and stay hoverable. */}
