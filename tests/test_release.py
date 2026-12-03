@@ -77,3 +77,136 @@ def test_build_release_writes_gzip_checksum_and_notes(tmp_path):
     assert "- Corpus Nummorum: CC BY-NC-SA 3.0" in notes
     assert "- PAS: CC BY 3.0" in notes
     assert not (out_dir / "solidi.sqlite").exists()
+
+
+class _FakeHub:
+    """Hugging Face as `publish_hub` sees it: a dataset repo, its tags, a commit and the files it reports."""
+
+    def __init__(self, tags=(), private=False, corrupt=None, files=None):
+        self.tags, self.private, self.corrupt, self.calls = list(tags), private, corrupt, []
+        self.files = dict(files or {".gitattributes": b"*.gz filter=lfs"})
+
+    def whoami(self):
+        return {"name": "someone"}
+
+    def create_repo(self, repo, *, repo_type, **kw):
+        assert repo_type == "dataset"
+
+    def repo_info(self, repo, *, repo_type):
+        from types import SimpleNamespace
+        return SimpleNamespace(private=self.private)
+
+    def list_repo_refs(self, repo, *, repo_type):
+        from types import SimpleNamespace
+        assert repo_type == "dataset"
+        return SimpleNamespace(tags=[SimpleNamespace(name=t) for t in self.tags])
+
+    def upload_folder(self, *, repo_id, folder_path, repo_type, allow_patterns, delete_patterns, **kw):
+        from fnmatch import fnmatch
+        from pathlib import Path
+        from types import SimpleNamespace
+        assert repo_type == "dataset"
+        root = Path(folder_path)
+        sent = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        sent = {n: d for n, d in sent.items() if any(fnmatch(n, pat) for pat in allow_patterns)}
+        self.files = {n: d for n, d in self.files.items() if not fnmatch(n, delete_patterns)} | sent
+        if self.corrupt:
+            self.files[self.corrupt] += b"!"
+        return SimpleNamespace(oid="abc123")
+
+    def create_tag(self, repo, *, tag, revision, repo_type, **kw):
+        assert repo_type == "dataset"
+        self.tags.append(tag)
+        self.calls.append(f"tag {tag} at {revision}")
+
+    def dataset_info(self, repo, *, revision, files_metadata):
+        import hashlib
+        from types import SimpleNamespace
+        lfs = lambda name, data: SimpleNamespace(sha256=hashlib.sha256(data).hexdigest()) \
+            if name.endswith((".gz", ".parquet")) else None
+        blob = lambda data: hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+        return SimpleNamespace(siblings=[SimpleNamespace(rfilename=n, lfs=lfs(n, d), blob_id=blob(d))
+                                         for n, d in self.files.items()])
+
+
+def test_publish_hub_uploads_tags_and_checks_every_file(tmp_path):
+    import pytest
+    _source(tmp_path / "solidi.sqlite")
+    out_dir, info = release.build_release(tmp_path, ALLOWED)
+    quiet = lambda *a: None
+    fake = _FakeHub()
+    done = release.publish_hub(out_dir, info, "solidiorg/solidi", api=fake, log=quiet)
+    assert done["tag"] == "data-2026-11-22" and fake.calls == ["tag data-2026-11-22 at abc123"]
+    tables = {f"data/{t}.parquet" for t in info["tables"]}
+    assert set(fake.files) == {release.ASSET, f"{release.ASSET}.sha256", "README.md", ".gitattributes", *tables}
+    assert "NOTES.md" not in fake.files
+
+    # A table an earlier release had and this one doesn't leaves the main branch.
+    stale = _FakeHub(files={".gitattributes": b"", "data/article.parquet": b"old"})
+    release.publish_hub(out_dir, info, "solidiorg/solidi", api=stale, log=quiet)
+    assert "data/article.parquet" not in stale.files
+    assert (out_dir / "README.md").read_text().startswith("---\nlicense: odbl\n")
+
+    with pytest.raises(SystemExit, match="already has data-2026-11-22"):    # a release never changes
+        release.publish_hub(out_dir, info, "solidiorg/solidi", api=fake, log=quiet)
+    with pytest.raises(SystemExit, match="is private"):
+        release.publish_hub(out_dir, info, "solidiorg/solidi", api=_FakeHub(private=True), log=quiet)
+    with pytest.raises(SystemExit, match=f"{release.ASSET}: differs"):
+        release.publish_hub(out_dir, info, "solidiorg/solidi", api=_FakeHub(corrupt=release.ASSET), log=quiet)
+    with pytest.raises(SystemExit, match="data/coin_type.parquet: differs"):
+        release.publish_hub(out_dir, info, "solidiorg/solidi", api=_FakeHub(corrupt="data/coin_type.parquet"), log=quiet)
+    with pytest.raises(SystemExit, match="README.md: differs"):
+        release.publish_hub(out_dir, info, "solidiorg/solidi", api=_FakeHub(corrupt="README.md"), log=quiet)
+    (out_dir / "data" / "legend.parquet").unlink()
+    with pytest.raises(SystemExit, match="doesn't hold this build's tables"):
+        release.publish_hub(out_dir, info, "solidiorg/solidi", api=_FakeHub(), log=quiet)
+    with pytest.raises(SystemExit, match="run `solidi release` first"):
+        release.publish_hub(tmp_path, info, "solidiorg/solidi", api=_FakeHub(), log=quiet)
+
+
+def test_dataset_card(tmp_path):
+    _source(tmp_path / "solidi.sqlite")
+    out_dir, info = release.build_release(tmp_path, ALLOWED)
+    card = release.dataset_card(info, "solidiorg/solidi", 69.0)
+    meta, body = card.split("---\n")[1], card.split("---\n", 2)[2]
+    assert "license: odbl\n" in meta and "viewer" not in meta and "size_categories: [n<1K]\n" in meta
+    assert "- config_name: coin_type\n  data_files: data/coin_type.parquet\n  default: true\n" in meta
+    assert "- config_name: specimen\n  data_files: data/specimen.parquet\n- " in meta
+    assert meta.count("config_name:") == len(info["tables"]) and "default: true" not in meta.replace(
+        "coin_type.parquet\n  default: true", "")
+    assert [line for line in body.splitlines() if line.startswith("#")] == [
+        "# Solidi", "## Licence", "## Tables", "## How it's made", "## Sources", "## Citation"]
+    assert f"https://huggingface.co/datasets/solidiorg/solidi/resolve/main/{release.ASSET}" in card
+    assert "| `coin_type` | 1 | The centre" in card and "| `article`" not in card
+    assert "- PAS: CC BY 3.0" in card and "- Berlin: CC BY-SA 4.0" in card     # sources, and what was left out
+    assert "2 types, 3 specimens and the Wikipedia introductions" in card
+    assert "note   = {Release data-2026-11-22}" in card
+
+
+def test_size_category():
+    assert release.size_category(999) == "n<1K"
+    assert release.size_category(93_975) == "10K<n<100K"
+    assert release.size_category(100_000) == "100K<n<1M"
+
+
+def test_every_released_table_is_described():
+    import re
+    from pathlib import Path
+    schema = (Path(release.__file__).parent / "schema.sql").read_text()
+    made = set(re.findall(r"^CREATE TABLE (\w+)", schema, re.M)) | {"readme"}
+    assert made - set(release.SITE_ONLY + release.NOT_ODBL) == set(release.TABLE_NOTES)
+
+
+def test_build_release_writes_each_table_as_parquet(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    _source(tmp_path / "solidi.sqlite")
+    out_dir, info = release.build_release(tmp_path, ALLOWED)
+    files = sorted(p.stem for p in (out_dir / "data").glob("*.parquet"))
+    assert files == sorted(info["tables"]) and "article" not in files
+    for table, rows in info["tables"].items():
+        assert pq.read_table(out_dir / "data" / f"{table}.parquet").num_rows == rows
+    dataset = pq.read_table(out_dir / "data" / "dataset.parquet")
+    assert dataset.schema.field("commercial_ok").type == pa.int64()
+    assert dataset.schema.field("name").type == pa.string()
+    assert sorted(dataset.column("id").to_pylist()) == ["ocre", "pas"]

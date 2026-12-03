@@ -96,6 +96,8 @@ def main() -> None:
     r = sub.add_parser("release", help="write the downloadable ODbL copy of the database (build/release/)")
     r.add_argument("--build-dir", type=Path, default=ROOT / "build")
     r.add_argument("--publish", action="store_true", help="also publish it as a GitHub release (the repo must be public)")
+    r.add_argument("--hub", metavar="REPO", help="also publish it to this Hugging Face dataset repo, e.g. solidiorg/solidi "
+                   "(needs `hf auth login`)")
     t = sub.add_parser("training-data", help="write the data the ml/ model trains on (build/training/); not for publishing")
     t.add_argument("--build-dir", type=Path, default=ROOT / "build")
     args = parser.parse_args()
@@ -131,6 +133,8 @@ def main() -> None:
               f"{a['specimen']:,} of {b['specimen']:,} specimens; {len(info['left_out'])} sources left out (NOTES.md)")
         if args.publish:
             print(f"published {release.publish(out_dir, info['built_at'])}")
+        if args.hub:
+            print(f"published {release.publish_hub(out_dir, info, args.hub)['url']}")
         return
     if args.command == "export-d1":
         from pipeline import export_d1
